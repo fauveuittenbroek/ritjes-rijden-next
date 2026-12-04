@@ -1,25 +1,39 @@
 import { NextResponse } from "next/server";
 import { createHash, randomBytes } from "crypto";
-import { OAUTH_FLOW_COOKIE, oauthCookieDomain, safeNextPath } from "@/lib/oauth";
+import { OAUTH_FLOW_COOKIE, oauthCookieDomain, oauthFingerprint, safeNextPath } from "@/lib/oauth";
+
+async function createFlow(verifier: string, next: string, fingerprint: string): Promise<Response> {
+  const url = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/create_oauth_flow`;
+  const headers = {
+    apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`,
+    "Content-Type": "application/json",
+  };
+  const response = await fetch(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ _verifier: verifier, _next_path: next, _fingerprint: fingerprint }),
+    cache: "no-store",
+  });
+  if (response.status !== 404) return response;
+  return fetch(url, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ _verifier: verifier, _next_path: next }),
+    cache: "no-store",
+  });
+}
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const next = safeNextPath(url.searchParams.get("next"));
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const fingerprint = oauthFingerprint(request);
 
   let flowResponse: Response;
   try {
-    flowResponse = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/create_oauth_flow`, {
-      method: "POST",
-      headers: {
-        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ _verifier: verifier, _next_path: next }),
-      cache: "no-store",
-    });
+    flowResponse = await createFlow(verifier, next, fingerprint);
   } catch {
     return NextResponse.redirect(new URL("/login?error=auth&reason=exchange&detail=flow_create_failed", url.origin));
   }

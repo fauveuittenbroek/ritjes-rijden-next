@@ -1,8 +1,29 @@
 import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { OAUTH_FLOW_COOKIE, oauthCookieDomain, safeNextPath } from "@/lib/oauth";
+import { OAUTH_FLOW_COOKIE, oauthCookieDomain, oauthFingerprint, safeNextPath } from "@/lib/oauth";
 
 type PendingCookie = { name: string; value: string; options: CookieOptions };
+type FlowRow = { verifier?: string; next_path?: string | null };
+
+async function consumeFlow(rpc: string, body: Record<string, unknown>): Promise<FlowRow | null> {
+  try {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/${rpc}`, {
+      method: "POST",
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const data = await response.json().catch(() => null) as FlowRow[] | FlowRow | null;
+    return Array.isArray(data) ? (data[0] ?? null) : data;
+  } catch {
+    return null;
+  }
+}
 
 function cookieValue(request: Request, name: string): string | null {
   const header = request.headers.get("cookie");
@@ -87,39 +108,26 @@ export async function handleOAuthCallback(request: Request) {
   const segments = url.pathname.split("/").filter(Boolean);
   const flowFromPath = segments[0] === "auth" && segments[1] === "callback" ? segments[2] : null;
   const flowId = flowFromPath ?? url.searchParams.get("flow") ?? cookieValue(request, OAUTH_FLOW_COOKIE);
+  const fingerprint = oauthFingerprint(request);
 
-  if (!flowId) {
+  let flow: FlowRow | null = null;
+  if (flowId) flow = await consumeFlow("consume_oauth_flow", { _flow_id: flowId });
+  if (!flow?.verifier) flow = await consumeFlow("consume_oauth_flow_by_fingerprint", { _fingerprint: fingerprint });
+
+  if (!flow?.verifier) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return loginError(url.origin, hostname, "flow_missing", errorDetail(error));
+    if (error) {
+      return loginError(
+        url.origin,
+        hostname,
+        "flow_missing",
+        flowId ? "flow_invalid_or_expired" : errorDetail(error),
+      );
+    }
     const response = NextResponse.redirect(new URL(safeNextPath(url.searchParams.get("next")), url.origin));
     applyCookies(response, pendingCookies, domain);
     clearFlowCookie(response, hostname);
     return response;
-  }
-
-  let flowResponse: Response;
-  try {
-    flowResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_oauth_flow`, {
-      method: "POST",
-      headers: {
-        apikey: anonKey,
-        Authorization: `Bearer ${anonKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ _flow_id: flowId }),
-      cache: "no-store",
-    });
-  } catch {
-    return loginError(url.origin, hostname, "exchange", "flow_lookup_failed");
-  }
-
-  const flowData = await flowResponse.json().catch(() => null) as
-    | { verifier?: string; next_path?: string | null }[]
-    | { verifier?: string; next_path?: string | null }
-    | null;
-  const flow = Array.isArray(flowData) ? flowData[0] : flowData;
-  if (!flowResponse.ok || !flow?.verifier) {
-    return loginError(url.origin, hostname, "session", "flow_invalid_or_expired");
   }
 
   let tokenResponse: Response;
