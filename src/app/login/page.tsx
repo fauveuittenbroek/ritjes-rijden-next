@@ -29,6 +29,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   const mode = allowRegistration ? requestedMode : "login";
   const reason = first(params.reason);
   const next = safeNext(first(params.next) || null);
+  if (access.userId) redirect(next);
   const initialError = error === "auth" ? loginErrorMessage(reason) : "";
   const hostHeader = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "";
   const host = hostHeader.split(":")[0].toLowerCase();
