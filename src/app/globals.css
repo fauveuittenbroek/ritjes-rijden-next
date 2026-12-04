@@ -411,6 +411,14 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
   .construction-footer { flex-direction: column; }
 }
 
+.auth-callback { display: grid; place-items: center; width: 100%; max-width: none; min-height: 100vh; margin: 0; background: var(--soft-bg); }
+.auth-callback-card { width: min(24rem, 90vw); padding: 2rem; border: 1px solid var(--line); border-radius: 1.5rem; background: #fff; text-align: center; box-shadow: 0 24px 50px -35px rgb(16 34 47 / .45); }
+.auth-callback-logo { display: block; width: auto; height: 4rem; margin: 0 auto 1rem; mix-blend-mode: multiply; }
+.auth-callback-card p { margin: 0.4rem 0; color: var(--muted); }
+.auth-callback-card p[role="status"] { color: var(--ink); font-weight: 600; }
+.auth-callback-help { font-size: 0.85rem; }
+.auth-callback-help a { color: var(--brand); }
+
 /* Homepage */
 .home {
   --home-navy: #184868;
