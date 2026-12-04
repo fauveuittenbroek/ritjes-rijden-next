@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AccountForm } from "@/components/account-form";
@@ -34,7 +33,7 @@ export default async function AccountPage() {
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader hideAccount />
       <main className="account-page">
         <div className="account-head">
           <div>
@@ -42,7 +41,6 @@ export default async function AccountPage() {
             <h1>Hallo{initialName ? `, ${initialName.split(/\s+/)[0]}` : ""}</h1>
             <p>Bekijk en beheer je gegevens, naam en wachtwoord.</p>
           </div>
-          <Link href="/feed" className="button-secondary">Naar overzicht</Link>
         </div>
 
         <div className="account-grid">

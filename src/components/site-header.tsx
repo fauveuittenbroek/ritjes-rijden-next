@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
-export async function SiteHeader({ showAuth = true }: { showAuth?: boolean }) {
+export async function SiteHeader({ showAuth = true, hideAccount = false }: { showAuth?: boolean; hideAccount?: boolean }) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -14,12 +14,9 @@ export async function SiteHeader({ showAuth = true }: { showAuth?: boolean }) {
         <Image src="/Ritjes_logo.jpeg" alt="Ritjes.com" width={220} height={140} priority />
       </Link>
       <nav className="site-nav" aria-label="Hoofdnavigatie">
-        <Link href="/feed">Bekijk ritjes</Link>
+        <Link href="/feed" className="site-browse">Bekijk ritjes</Link>
         {showAuth && (user ? (
-          <>
-            <Link href="/feed">Overzicht</Link>
-            <Link href="/account" className="site-auth-ghost">Mijn account</Link>
-          </>
+          !hideAccount && <Link href="/account" className="site-auth-ghost">Mijn account</Link>
         ) : (
           <>
             <Link href="/login?mode=login" className="site-auth-ghost">Inloggen</Link>
