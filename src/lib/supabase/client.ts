@@ -7,15 +7,20 @@ export function createClient() {
   return createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    isRitjesDomain
-      ? {
-          cookieOptions: {
-            domain: ".ritjes.com",
-            path: "/",
-            sameSite: "lax",
-            secure: true,
-          },
-        }
-      : undefined,
+    {
+      ...(isRitjesDomain
+        ? {
+            cookieOptions: {
+              domain: ".ritjes.com",
+              path: "/",
+              sameSite: "lax" as const,
+              secure: true,
+            },
+          }
+        : {}),
+      auth: {
+        detectSessionInUrl: false,
+      },
+    },
   );
 }

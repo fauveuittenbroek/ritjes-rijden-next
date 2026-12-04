@@ -37,6 +37,7 @@ export default function AuthCallbackPage() {
       const { error } = await client.auth.exchangeCodeForSession(code);
       if (error) {
         const errorCode = typeof (error as { code?: unknown }).code === "string" ? (error as { code: string }).code : "";
+        console.error("OAuth code exchange failed", { name: error.name, code: errorCode });
         const reason = /verifier|flow_state|pkce/i.test(`${errorCode} ${error.message}`) ? "session" : "exchange";
         router.replace(`/login?error=auth&reason=${reason}`);
         return;
