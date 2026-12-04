@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHash, randomBytes } from "crypto";
-import { safeNextPath } from "@/lib/oauth";
+import { OAUTH_FLOW_COOKIE, oauthCookieDomain, safeNextPath } from "@/lib/oauth";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -43,5 +43,17 @@ export async function GET(request: Request) {
   authorizeUrl.searchParams.set("code_challenge", challenge);
   authorizeUrl.searchParams.set("code_challenge_method", "s256");
 
-  return NextResponse.redirect(authorizeUrl);
+  const hostname = url.hostname;
+  const response = NextResponse.redirect(authorizeUrl);
+  response.cookies.set({
+    name: OAUTH_FLOW_COOKIE,
+    value: flowId,
+    httpOnly: true,
+    secure: hostname !== "localhost" && hostname !== "127.0.0.1",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 600,
+    domain: oauthCookieDomain(hostname),
+  });
+  return response;
 }
