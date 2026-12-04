@@ -40,7 +40,8 @@ export async function middleware(request: NextRequest) {
   const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1";
   const canonical = new URL(CANONICAL_ORIGIN);
 
-  if (!isLocalhost && hostname !== canonical.hostname.toLowerCase() && request.nextUrl.pathname !== "/auth/callback") {
+  const isAuthCallback = request.nextUrl.pathname === "/auth/callback" || request.nextUrl.pathname.startsWith("/auth/callback/");
+  if (!isLocalhost && hostname !== canonical.hostname.toLowerCase() && !isAuthCallback) {
     const canonicalUrl = request.nextUrl.clone();
     canonicalUrl.protocol = canonical.protocol;
     canonicalUrl.host = canonical.host;
@@ -48,7 +49,7 @@ export async function middleware(request: NextRequest) {
   }
 
   const code = request.nextUrl.searchParams.get("code");
-  if (code && request.nextUrl.pathname !== "/auth/callback") {
+  if (code && !isAuthCallback) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/callback";
     url.search = "";

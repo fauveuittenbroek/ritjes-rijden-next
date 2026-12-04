@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?error=auth&reason=exchange&detail=flow_create_failed", url.origin));
   }
 
-  const redirectTo = `${url.origin}/auth/callback?flow=${encodeURIComponent(flowId)}`;
+  const redirectTo = `${url.origin}/auth/callback/${encodeURIComponent(flowId)}`;
   const authorizeUrl = new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/authorize`);
   authorizeUrl.searchParams.set("provider", "google");
   authorizeUrl.searchParams.set("redirect_to", redirectTo);
