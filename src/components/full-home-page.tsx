@@ -139,8 +139,8 @@ export async function FullHomePage() {
                   <div className="home-ride-top">
                     <div className="home-ride-icon" aria-hidden="true">{ride.icon}</div>
                     <div>
-                      <strong>{ride.title}</strong>
                       <p className="home-meta">{ride.origin} → {ride.destination}</p>
+                      <strong>{ride.title}</strong>
                     </div>
                     <span className={ride.status === "claimed" ? "home-pill home-pill-green" : "home-pill"}>{statusLabel(ride.status)}</span>
                   </div>
@@ -193,8 +193,8 @@ export async function FullHomePage() {
                 const content = (
                   <>
                     <div className="home-recent-icon" aria-hidden="true">{ride.icon}</div>
-                    <h3>{ride.title}</h3>
                     <p>{ride.origin} → {ride.destination}</p>
+                    <h3>{ride.title}</h3>
                     <span className="home-tag">{ride.type === "personen" ? "Personen" : "Spullen"}</span>
                   </>
                 );

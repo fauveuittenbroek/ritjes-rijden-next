@@ -56,9 +56,8 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
             <Link key={ride.id} href={`/rides/${ride.id}`} className="ride-card">
               {ride.status !== "open" && <span className="ride-status ride-status-claimed">Geaccepteerd</span>}
               <RideThumb icon={ride.icon} image={ride.image} title={ride.title} />
-              <span className="ride-category">{ride.title}</span>
-              <span className="ride-origin">{ride.origin}</span>
-              <span className="ride-destination">{ride.destination}</span>
+              <span className="ride-route">{ride.origin} → {ride.destination}</span>
+              <span className="ride-item">{ride.title}</span>
             </Link>
           ))}
         </div>

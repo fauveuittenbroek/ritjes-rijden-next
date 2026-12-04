@@ -61,6 +61,8 @@ export default async function AdminPage() {
                     edited: "Gewijzigd",
                     completed: "Afgerond",
                     reviewed: "Beoordeeld",
+                    pickup_confirmed: "Opgehaald bevestigd",
+                    delivery_confirmed: "Afgeleverd bevestigd",
                     offer_proposed: "Tegenvoorstel gedaan",
                     offer_accepted: "Tegenvoorstel geaccepteerd",
                     offer_declined: "Tegenvoorstel geweigerd",

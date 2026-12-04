@@ -13,11 +13,12 @@ import { geocodePlace } from "@/lib/geocode";
 import { distanceBetween } from "@/lib/distance";
 import { requireSiteAccess } from "@/lib/access";
 import { AcceptRideButton } from "@/components/accept-ride-button";
-import { CompleteRideButton } from "@/components/complete-ride-button";
 import { DeleteRideButton } from "@/components/delete-ride-button";
+import { HandshakePanel } from "@/components/handshake-panel";
 import { ReviewForm } from "@/components/review-form";
 import { Stars } from "@/components/stars";
 import { loadRideCompletion, loadRideReviews } from "@/lib/reviews";
+import { loadHandshakeStatus } from "@/lib/handshakes";
 import { ReleaseRideButton } from "@/components/release-ride-button";
 import { LiveMapLoader } from "@/components/live-map-loader";
 import { RideThumb } from "@/components/ride-thumb";
@@ -47,24 +48,24 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
 function formatDate(value: string | null): string | null {
   if (!value) return null;
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
+  return capitalize(date.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short", year: "numeric" }));
 }
 
 function formatDateTime(value: string | null): string | null {
   if (!value) return null;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString("nl-NL", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const day = capitalize(date.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short", year: "numeric" }));
+  const time = date.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+  return `${day} om ${time}`;
 }
 
 function formatReward(reward: number | null): string {
@@ -113,6 +114,9 @@ export default async function RidePage({ params }: { params: Params }) {
   } = await supabase.auth.getUser();
   const offers = ride.status === "open" ? await loadRideOffers(ride.id) : [];
   const completion = ride.status === "claimed" ? await loadRideCompletion(ride.id) : null;
+  const handshakes = ride.status === "claimed"
+    ? await loadHandshakeStatus(ride.id)
+    : { pickupConfirmedAt: null, deliveryConfirmedAt: null };
   const reviews = ride.status === "claimed" ? await loadRideReviews(ride.id) : [];
   const myReview = user ? reviews.find((review) => review.reviewerId === user.id) : undefined;
 
@@ -138,12 +142,12 @@ export default async function RidePage({ params }: { params: Params }) {
                 <span className={`detail-status ${statusClass}`}>{statusText}</span>
                 <span className="detail-type">{typeLabel}</span>
               </div>
-              <h1>{ride.title}</h1>
               <p className="detail-route">
                 <span>{ride.origin}</span>
                 <span aria-hidden="true">→</span>
                 <span>{ride.destination}</span>
               </p>
+              <h1>{ride.title}</h1>
               <div className="detail-chips">
                 <span className="detail-chip">
                   <strong>{formatReward(ride.reward)}</strong>
@@ -258,6 +262,18 @@ export default async function RidePage({ params }: { params: Params }) {
                 </div>
               </section>
 
+              {ride.status === "claimed" && isAuthed && (ride.isCreator || ride.isClaimer) && !completion && (
+                <section className="detail-card">
+                  <h2>Ophalen en afleveren</h2>
+                  <HandshakePanel
+                    requestId={ride.id}
+                    role={ride.isCreator ? "creator" : "claimer"}
+                    pickupConfirmedAt={handshakes.pickupConfirmedAt}
+                    deliveryConfirmedAt={handshakes.deliveryConfirmedAt}
+                  />
+                </section>
+              )}
+
               {offers.length > 0 && (
                 <section className="detail-card ride-offers" aria-live="polite">
                   <h2>{ride.isCreator ? "Tegenvoorstellen" : "Jouw tegenvoorstel"}</h2>
@@ -284,12 +300,8 @@ export default async function RidePage({ params }: { params: Params }) {
                 </p>
               ) : (
                 <p className="detail-note">
-                  Deze rit is nog niet afgerond. Na afronding kunnen de plaatser en de rijder elkaar beoordelen.
+                  Deze rit is nog niet afgerond. Bevestig het ophalen en afleveren met de QR-codes.
                 </p>
-              )}
-
-              {isAuthed && (ride.isCreator || ride.isClaimer) && !completion && (
-                <CompleteRideButton requestId={ride.id} />
               )}
 
               {isAuthed && (ride.isCreator || ride.isClaimer) && completion && (
