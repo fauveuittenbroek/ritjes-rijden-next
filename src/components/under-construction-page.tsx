@@ -46,14 +46,6 @@ export function UnderConstructionPage() {
               <div className="construction-floating construction-floating-two">Een ritje kan al genoeg zijn</div>
             </div>
           </section>
-
-          <footer className="construction-footer">
-            <span>© 2026 Ritjes.com</span>
-            <span>
-              <Link href="/voorwaarden">Gebruiksvoorwaarden</Link> · <Link href="/privacyverklaring">Privacyverklaring</Link> ·{" "}
-              <a href="mailto:welkom@ritjes.com">Contact</a>
-            </span>
-          </footer>
         </div>
       </main>
     </HomeAuthProvider>

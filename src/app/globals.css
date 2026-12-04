@@ -220,6 +220,12 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
 
 .datetime-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .date-input-wrap { position: relative; }
+.address-field { position: relative; }
+.address-loading { position: absolute; right: 0.8rem; top: 50%; width: 0.7rem; height: 0.7rem; margin-top: -0.35rem; border: 2px solid var(--brand-soft); border-top-color: var(--brand); border-radius: 50%; animation: address-spin 0.7s linear infinite; }
+@keyframes address-spin { to { transform: rotate(360deg); } }
+.address-suggestions { position: absolute; z-index: 30; top: calc(100% + 0.25rem); left: 0; right: 0; margin: 0; padding: 0.3rem; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 0.8rem; box-shadow: 0 18px 40px -24px rgb(16 34 47 / .45); max-height: 16rem; overflow: auto; }
+.address-suggestions li { padding: 0.55rem 0.65rem; border-radius: 0.55rem; cursor: pointer; font-size: 0.92rem; }
+.address-suggestions li:hover, .address-suggestions li.active { background: var(--brand-soft); color: var(--brand); }
 .date-input-wrap > input[type="text"] { padding-right: 2.9rem; }
 .calendar-button { position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 2.2rem; height: 2.2rem; margin: 0; padding: 0; border: 0; border-radius: 0.55rem; background: transparent; color: var(--brand); cursor: pointer; }
 .calendar-button:hover { background: var(--brand-soft); color: var(--brand); }
@@ -277,6 +283,23 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
 .handshake-done { background: #e7f5ec; border-color: #cfe6d7; }
 .handshake-confirm-card { max-width: 42rem; }
 .handshake-confirm { display: grid; gap: 0.6rem; margin-top: 0.5rem; }
+
+/* Site footer */
+.site-footer { margin-top: 3.5rem; border-top: 1px solid var(--line); background: #fff; color: var(--muted); font-size: 0.88rem; }
+.site-footer-inner { width: min(1120px, 92vw); margin: 0 auto; padding: 2rem 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem 2rem; }
+.site-footer-brand { display: inline-block; color: var(--brand); font-size: 1.05rem; font-weight: 800; text-decoration: none; }
+.site-footer p { margin: 0.4rem 0 0; max-width: 30rem; line-height: 1.55; }
+.site-footer nav { display: flex; flex-wrap: wrap; align-content: start; justify-content: flex-end; gap: 0.6rem 1rem; }
+.site-footer nav a { color: var(--muted); text-decoration: none; white-space: nowrap; }
+.site-footer nav a:hover { color: var(--brand); }
+@media (min-width: 901px) { .site-footer nav { flex-wrap: nowrap; } }
+.site-footer-bottom { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; border-top: 1px solid var(--line); padding-top: 1rem; font-size: 0.8rem; }
+.site-footer-bottom a { color: var(--muted); text-decoration: none; }
+.site-footer-bottom a:hover { color: var(--brand); }
+@media (max-width: 700px) {
+  .site-footer-inner { grid-template-columns: 1fr; padding: 1.5rem 0; }
+  .site-footer nav { justify-content: flex-start; }
+}
 
 /* Reviews */
 .stars { display: inline-flex; align-items: center; gap: 0.08rem; color: #c9d7e1; }

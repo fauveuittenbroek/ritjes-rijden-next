@@ -193,6 +193,12 @@ function HomeAuthDialog({
     setMessage("");
     try {
       const displayName = `${firstName.trim()} ${lastName.trim()}`.trim();
+      const { data: nameAvailable } = await client.rpc("display_name_available", { _name: displayName });
+      if (nameAvailable === false) {
+        setMessage("Deze weergavenaam is al in gebruik. Kies een andere voornaam of toevoeging.");
+        return;
+      }
+
       const { data, error } = await client.auth.signUp({
         email: registerEmail,
         password: registerPassword,

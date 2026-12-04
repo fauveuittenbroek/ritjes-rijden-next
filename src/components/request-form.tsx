@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useFeatureAuth } from "@/components/feature-auth";
+import { AddressAutocomplete } from "@/components/address-autocomplete";
 import type { RequestFormInitial } from "@/components/request-form-types";
 
 type RequestType = "goederen" | "personen";
@@ -105,6 +106,8 @@ export function RequestForm({
   const [destination, setDestination] = useState(initial?.bestemming ?? "");
   const [pickup, setPickup] = useState(initial?.ophaaladres ?? "");
   const [delivery, setDelivery] = useState(initial?.afleveradres ?? "");
+  const [pickupValid, setPickupValid] = useState(Boolean(initial?.ophaaladres));
+  const [deliveryValid, setDeliveryValid] = useState(Boolean(initial?.afleveradres));
   const [by, setBy] = useState(initial?.contactName ?? "");
   const [price, setPrice] = useState(initial?.reward != null ? String(initial.reward) : "");
   const [busy, setBusy] = useState(false);
@@ -152,6 +155,14 @@ export function RequestForm({
       setError("Vul je voornaam of weergavenaam in.");
       return;
     }
+    if (pickup.trim() && !pickupValid) {
+      setError("Kies het exacte ophaaladres uit de suggesties.");
+      return;
+    }
+    if (delivery.trim() && !deliveryValid) {
+      setError("Kies het exacte afleveradres uit de suggesties.");
+      return;
+    }
 
     const schedule = type === "personen"
       ? parseScheduledAt(rideDate, rideTime)
@@ -164,12 +175,23 @@ export function RequestForm({
 
     setBusy(true);
     try {
+      const { data: nameAvailable } = await client.rpc("display_name_available", { _name: by.trim() });
+      if (nameAvailable === false) {
+        setError("Deze weergavenaam is al in gebruik. Kies een andere naam.");
+        setBusy(false);
+        return;
+      }
+
       const { error: profileError } = await client.from("profiles").upsert(
         { id: userId, display_name: by.trim() },
         { onConflict: "id" },
       );
       if (profileError) {
-        setError("Je weergavenaam opslaan is mislukt. Probeer het opnieuw.");
+        setError(
+          profileError.code === "23505"
+            ? "Deze weergavenaam is al in gebruik. Kies een andere naam."
+            : "Je weergavenaam opslaan is mislukt. Probeer het opnieuw.",
+        );
         setBusy(false);
         return;
       }
@@ -420,10 +442,28 @@ export function RequestForm({
         />
 
         <label htmlFor="request-pickup">Exacte ophaaladres</label>
-        <input id="request-pickup" value={pickup} onChange={(event) => setPickup(event.target.value)} />
+        <AddressAutocomplete
+          id="request-pickup"
+          value={pickup}
+          placeholder="Straat, huisnummer en plaats"
+          initialSelected={Boolean(initial?.ophaaladres)}
+          onChange={(value, selected) => {
+            setPickup(value);
+            setPickupValid(selected);
+          }}
+        />
 
         <label htmlFor="request-delivery">Exacte afleveradres</label>
-        <input id="request-delivery" value={delivery} onChange={(event) => setDelivery(event.target.value)} />
+        <AddressAutocomplete
+          id="request-delivery"
+          value={delivery}
+          placeholder="Straat, huisnummer en plaats"
+          initialSelected={Boolean(initial?.afleveradres)}
+          onChange={(value, selected) => {
+            setDelivery(value);
+            setDeliveryValid(selected);
+          }}
+        />
       </div>
 
       <div className="form-card">

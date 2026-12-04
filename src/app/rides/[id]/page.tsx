@@ -133,7 +133,7 @@ export default async function RidePage({ params }: { params: Params }) {
     <>
       <SiteHeader />
       <main className="ride-detail">
-        <Link href="/rides" className="detail-back">← Alle ritjes</Link>
+        <Link href="/feed" className="detail-back">← Alle ritjes</Link>
         <article>
           <header className="detail-hero">
             <RideThumb icon={ride.icon} image={ride.image} title={ride.title} large priority />

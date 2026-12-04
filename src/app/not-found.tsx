@@ -9,7 +9,7 @@ export default function NotFound() {
         <h1>Deze pagina bestaat niet</h1>
         <p>De link is verouderd of het ritje is verwijderd.</p>
         <div className="home-actions">
-          <Link className="button-primary" href="/rides">Bekijk alle ritjes</Link>
+          <Link className="button-primary" href="/feed">Bekijk alle ritjes</Link>
           <Link className="button-secondary" href="/">Naar de homepage</Link>
         </div>
       </main>

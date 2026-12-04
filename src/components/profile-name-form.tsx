@@ -16,11 +16,23 @@ export function ProfileNameForm({ userId, initialName }: { userId: string; initi
     setBusy(true);
     setMessage("");
     try {
+      const { data: available } = await client.rpc("display_name_available", { _name: displayName });
+      if (available === false) {
+        setMessage("Deze weergavenaam is al in gebruik. Kies een andere naam.");
+        return;
+      }
+
       const { error } = await client.from("profiles").upsert(
         { id: userId, display_name: displayName },
         { onConflict: "id" },
       );
-      setMessage(error ? "Weergavenaam opslaan is mislukt." : "Weergavenaam opgeslagen.");
+      setMessage(
+        error
+          ? error.code === "23505"
+            ? "Deze weergavenaam is al in gebruik. Kies een andere naam."
+            : "Weergavenaam opslaan is mislukt."
+          : "Weergavenaam opgeslagen.",
+      );
     } catch {
       setMessage("Weergavenaam opslaan is mislukt. Probeer het opnieuw.");
     } finally {

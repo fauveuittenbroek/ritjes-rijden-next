@@ -19,7 +19,7 @@ export default async function NewRequestPage() {
             <h1>Wat wil je laten vervoeren?</h1>
             <p>Plaats je verzoek in een paar stappen. Daarna kunnen anderen reageren of een tegenvoorstel doen.</p>
           </div>
-          <Link href="/rides" className="button-secondary">← Alle ritjes</Link>
+          <Link href="/feed" className="button-secondary">← Alle ritjes</Link>
         </div>
 
         <div className="request-layout">

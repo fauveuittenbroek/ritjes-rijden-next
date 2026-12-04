@@ -104,7 +104,7 @@ export async function FullHomePage() {
               <Image src="/Ritjes_logo.jpeg" alt="Ritjes.com" width={260} height={170} priority />
             </Link>
             <nav className="home-nav" aria-label="Hoofdnavigatie">
-              <Link href="/rides">Bekijk ritjes</Link>
+              <Link href="/feed">Bekijk ritjes</Link>
               <a href="#hoe-het-werkt">Hoe het werkt</a>
               <HomeAuthButton mode="login" className="home-nav-login">Inloggen</HomeAuthButton>
               <HomeAuthButton mode="register" className="home-nav-register">Account aanmaken</HomeAuthButton>
@@ -122,7 +122,7 @@ export async function FullHomePage() {
                 Plaats wat je wilt laten meenemen, of help iemand anders onderweg. Spullen of personen: je spreekt zelf de prijs en de details af.
               </p>
               <div className="home-hero-actions">
-                <Link className="home-btn home-btn-primary" href="/rides">Bekijk alle ritjes</Link>
+                <Link className="home-btn home-btn-primary" href="/feed">Bekijk alle ritjes</Link>
                 <Link className="home-btn home-btn-ghost" href="/requests/new">Plaats een verzoek</Link>
               </div>
               <div className="home-trust">
@@ -186,7 +186,7 @@ export async function FullHomePage() {
                 <h2>Recent geplaatst</h2>
                 <p>Een indruk van wat er langskomt.</p>
               </div>
-              <Link className="home-btn home-btn-ghost home-btn-small" href="/rides">Alles bekijken</Link>
+              <Link className="home-btn home-btn-ghost home-btn-small" href="/feed">Alles bekijken</Link>
             </div>
             <div className="home-recent">
               {recentRides.map((ride) => {
@@ -220,19 +220,6 @@ export async function FullHomePage() {
               )}
             </div>
           </section>
-
-          <footer className="home-footer">
-            <span>© 2026 Ritjes.com</span>
-            <span>
-              {signedIn && (
-                <>
-                  <Link href="/account">Mijn account</Link> · <Link href="/feed">Naar overzicht</Link> ·{" "}
-                </>
-              )}
-              <Link href="/voorwaarden">Gebruiksvoorwaarden</Link> · <Link href="/privacyverklaring">Privacyverklaring</Link> ·{" "}
-              <a href="mailto:welkom@ritjes.com">Contact</a>
-            </span>
-          </footer>
         </div>
       </main>
     </HomeAuthProvider>
