@@ -23,10 +23,6 @@ function nextPath(value: string | undefined): string {
   return value;
 }
 
-function getOAuthRedirectUrl(): string {
-  return `${window.location.origin}/auth/callback`;
-}
-
 const HomeAuthContext = createContext<{ open: (mode: AuthMode) => void } | null>(null);
 
 export function HomeAuthProvider({
@@ -260,19 +256,9 @@ function HomeAuthDialog({
     }
     setBusy(true);
     setMessage("");
-    try {
-      const { error } = await client.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: getOAuthRedirectUrl() + (next ? `?next=${encodeURIComponent(nextPath(next))}` : "") },
-      });
-      if (error) {
-        setMessage("Inloggen met Google is niet gelukt. Probeer het later opnieuw of gebruik je e-mailadres.");
-        setBusy(false);
-      }
-    } catch {
-      setMessage(networkErrorMessage);
-      setBusy(false);
-    }
+    const params = new URLSearchParams();
+    if (next) params.set("next", nextPath(next));
+    window.location.assign(`/api/auth/google${params.size ? `?${params.toString()}` : ""}`);
   }
 
   async function handleForgotPassword() {
