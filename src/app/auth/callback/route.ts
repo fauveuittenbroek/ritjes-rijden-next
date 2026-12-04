@@ -1,30 +1,15 @@
 import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { OAUTH_VERIFIER_COOKIE, oauthCookieDomain, safeNextPath } from "@/lib/oauth";
+import { oauthCookieDomain, safeNextPath } from "@/lib/oauth";
 
 type PendingCookie = { name: string; value: string; options: CookieOptions };
 
-function clearVerifier(response: NextResponse, hostname: string) {
-  const domain = oauthCookieDomain(hostname);
-  response.cookies.set({
-    name: OAUTH_VERIFIER_COOKIE,
-    value: "",
-    maxAge: 0,
-    path: "/auth/callback",
-    domain,
-    secure: hostname !== "localhost" && hostname !== "127.0.0.1",
-    sameSite: "lax",
-  });
-}
-
-function loginError(origin: string, hostname: string, reason: string, detail?: string) {
+function loginError(origin: string, reason: string, detail?: string) {
   const url = new URL("/login", origin);
   url.searchParams.set("error", "auth");
   url.searchParams.set("reason", reason);
   if (detail) url.searchParams.set("detail", detail.slice(0, 120));
-  const response = NextResponse.redirect(url);
-  clearVerifier(response, hostname);
-  return response;
+  return NextResponse.redirect(url);
 }
 
 function errorDetail(error: unknown): string {
@@ -40,23 +25,43 @@ function errorDetail(error: unknown): string {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const hostname = url.hostname;
-  const next = safeNextPath(url.searchParams.get("next"));
   const providerError = url.searchParams.get("error");
-  if (providerError) return loginError(url.origin, hostname, "provider", providerError);
+  if (providerError) return loginError(url.origin, "provider", providerError);
 
   const code = url.searchParams.get("code");
-  if (!code) return loginError(url.origin, hostname, "missing_code");
+  if (!code) return loginError(url.origin, "missing_code");
 
-  const verifier = request.headers
-    .get("cookie")
-    ?.split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${OAUTH_VERIFIER_COOKIE}=`))
-    ?.slice(OAUTH_VERIFIER_COOKIE.length + 1);
-  if (!verifier) return loginError(url.origin, hostname, "session", "verifier_cookie_missing");
+  const flowId = url.searchParams.get("flow");
+  if (!flowId) return loginError(url.origin, "session", "flow_missing");
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+
+  let flowResponse: Response;
+  try {
+    flowResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/consume_oauth_flow`, {
+      method: "POST",
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ _flow_id: flowId }),
+      cache: "no-store",
+    });
+  } catch {
+    return loginError(url.origin, "exchange", "flow_lookup_failed");
+  }
+
+  const flowData = await flowResponse.json().catch(() => null) as
+    | { verifier?: string; next_path?: string | null }[]
+    | { verifier?: string; next_path?: string | null }
+    | null;
+  const flow = Array.isArray(flowData) ? flowData[0] : flowData;
+  if (!flowResponse.ok || !flow?.verifier) {
+    return loginError(url.origin, "session", "flow_invalid_or_expired");
+  }
+
   let tokenResponse: Response;
   try {
     tokenResponse = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=pkce`, {
@@ -66,11 +71,11 @@ export async function GET(request: Request) {
         Authorization: `Bearer ${anonKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ auth_code: code, code_verifier: decodeURIComponent(verifier) }),
+      body: JSON.stringify({ auth_code: code, code_verifier: flow.verifier }),
       cache: "no-store",
     });
   } catch {
-    return loginError(url.origin, hostname, "exchange", "token_request_failed");
+    return loginError(url.origin, "exchange", "token_request_failed");
   }
 
   const payload = await tokenResponse.json().catch(() => null) as
@@ -81,7 +86,7 @@ export async function GET(request: Request) {
   if (!tokenResponse.ok || !payload || !("access_token" in payload) || !payload.access_token || !payload.refresh_token) {
     const detail = errorDetail(payload);
     const reason = /verifier|flow_state|pkce/i.test(detail) ? "session" : "exchange";
-    return loginError(url.origin, hostname, reason, detail);
+    return loginError(url.origin, reason, detail);
   }
 
   const pendingCookies: PendingCookie[] = [];
@@ -104,14 +109,11 @@ export async function GET(request: Request) {
     access_token: payload.access_token,
     refresh_token: payload.refresh_token,
   });
-  if (error) {
-    return loginError(url.origin, hostname, "session", errorDetail(error));
-  }
+  if (error) return loginError(url.origin, "session", errorDetail(error));
 
-  const response = NextResponse.redirect(new URL(next, url.origin));
+  const response = NextResponse.redirect(new URL(safeNextPath(flow.next_path), url.origin));
   for (const cookie of pendingCookies) {
     response.cookies.set(cookie.name, cookie.value, domain ? { ...cookie.options, domain } : cookie.options);
   }
-  clearVerifier(response, hostname);
   return response;
 }

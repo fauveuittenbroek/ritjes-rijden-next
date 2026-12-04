@@ -1,31 +1,47 @@
 import { NextResponse } from "next/server";
 import { createHash, randomBytes } from "crypto";
-import { OAUTH_VERIFIER_COOKIE, oauthCookieDomain, safeNextPath } from "@/lib/oauth";
+import { safeNextPath } from "@/lib/oauth";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const next = safeNextPath(url.searchParams.get("next"));
-  const redirectTo = `${url.origin}/auth/callback?next=${encodeURIComponent(next)}`;
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
 
+  let flowResponse: Response;
+  try {
+    flowResponse = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/create_oauth_flow`, {
+      method: "POST",
+      headers: {
+        apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        Authorization: `Bearer ${process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ _verifier: verifier, _next_path: next }),
+      cache: "no-store",
+    });
+  } catch {
+    return NextResponse.redirect(new URL("/login?error=auth&reason=exchange&detail=flow_create_failed", url.origin));
+  }
+
+  const rawFlowId = await flowResponse.json().catch(() => null) as unknown;
+  const flowId = typeof rawFlowId === "string"
+    ? rawFlowId
+    : Array.isArray(rawFlowId)
+      ? rawFlowId[0]
+      : rawFlowId && typeof rawFlowId === "object" && "create_oauth_flow" in rawFlowId
+        ? (rawFlowId as { create_oauth_flow?: unknown }).create_oauth_flow
+        : null;
+  if (!flowResponse.ok || typeof flowId !== "string") {
+    return NextResponse.redirect(new URL("/login?error=auth&reason=exchange&detail=flow_create_failed", url.origin));
+  }
+
+  const redirectTo = `${url.origin}/auth/callback?flow=${encodeURIComponent(flowId)}`;
   const authorizeUrl = new URL(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/authorize`);
   authorizeUrl.searchParams.set("provider", "google");
   authorizeUrl.searchParams.set("redirect_to", redirectTo);
   authorizeUrl.searchParams.set("code_challenge", challenge);
   authorizeUrl.searchParams.set("code_challenge_method", "s256");
 
-  const response = NextResponse.redirect(authorizeUrl);
-  const hostname = url.hostname;
-  response.cookies.set({
-    name: OAUTH_VERIFIER_COOKIE,
-    value: verifier,
-    httpOnly: true,
-    secure: hostname !== "localhost" && hostname !== "127.0.0.1",
-    sameSite: "lax",
-    path: "/auth/callback",
-    maxAge: 600,
-    domain: oauthCookieDomain(hostname),
-  });
-  return response;
+  return NextResponse.redirect(authorizeUrl);
 }
