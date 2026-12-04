@@ -352,6 +352,14 @@ function HomeAuthDialog({
             </p>
 
             {message && <p className="home-auth-message" role="status">{message}</p>}
+            {initialError && (
+              <a
+                className="home-auth-submit"
+                href={`/api/auth/google${next ? `?next=${encodeURIComponent(nextPath(next))}` : ""}`}
+              >
+                Opnieuw met Google
+              </a>
+            )}
             {canResend && (
               <button type="button" className="home-auth-text-button" onClick={handleResend} disabled={busy || !loginEmail}>
                 Bevestigingsmail opnieuw sturen

@@ -544,6 +544,7 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
 .home-auth-consent input { width: auto; margin-top: .15rem; }
 .home-auth-consent a { color: var(--home-navy); text-decoration: underline; }
 .home-auth-submit { width: 100%; border: 0; border-radius: 12px; padding: .95rem; font-weight: 800; font-size: 1rem; background: var(--home-navy); color: #fff; cursor: pointer; }
+.home-auth-card a.home-auth-submit { display: block; text-align: center; text-decoration: none; margin-top: .5rem; }
 .home-auth-submit:hover { background: var(--home-navy-600); }
 .home-auth-submit:disabled { background: #dbe5ec; color: #93a5b1; cursor: not-allowed; }
 .home-auth-message { font-size: .9rem; color: var(--home-navy); background: var(--home-soft); border-radius: 10px; padding: .6rem .8rem; margin: .8rem 0 0; }
