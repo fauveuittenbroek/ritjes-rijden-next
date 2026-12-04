@@ -24,8 +24,7 @@ function nextPath(value: string | undefined): string {
 }
 
 function getOAuthRedirectUrl(): string {
-  if (isLocalHost(window.location.hostname)) return `${window.location.origin}/auth/callback`;
-  return "https://www.ritjes.com/auth/callback";
+  return `${window.location.origin}/auth/callback`;
 }
 
 const HomeAuthContext = createContext<{ open: (mode: AuthMode) => void } | null>(null);

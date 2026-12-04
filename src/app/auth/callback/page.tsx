@@ -39,7 +39,8 @@ export default function AuthCallbackPage() {
         const errorCode = typeof (error as { code?: unknown }).code === "string" ? (error as { code: string }).code : "";
         console.error("OAuth code exchange failed", { name: error.name, code: errorCode });
         const reason = /verifier|flow_state|pkce/i.test(`${errorCode} ${error.message}`) ? "session" : "exchange";
-        router.replace(`/login?error=auth&reason=${reason}`);
+        const detail = encodeURIComponent(errorCode || error.name || "unknown");
+        router.replace(`/login?error=auth&reason=${reason}&detail=${detail}`);
         return;
       }
 

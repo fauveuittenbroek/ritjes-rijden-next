@@ -40,7 +40,7 @@ export async function middleware(request: NextRequest) {
   const isLocalhost = hostname === "localhost" || hostname === "127.0.0.1";
   const canonical = new URL(CANONICAL_ORIGIN);
 
-  if (!isLocalhost && hostname !== canonical.hostname.toLowerCase()) {
+  if (!isLocalhost && hostname !== canonical.hostname.toLowerCase() && request.nextUrl.pathname !== "/auth/callback") {
     const canonicalUrl = request.nextUrl.clone();
     canonicalUrl.protocol = canonical.protocol;
     canonicalUrl.host = canonical.host;
