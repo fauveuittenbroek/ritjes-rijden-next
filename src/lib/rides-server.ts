@@ -24,29 +24,54 @@ export function isStillVisible(ride: Ride): boolean {
   return ride.deadline >= cutoff.toISOString().slice(0, 10);
 }
 
-export async function loadPublicRides(options?: { supabase?: DbClient; userId?: string | null }): Promise<Ride[]> {
+export async function loadPublicRides(options?: {
+  supabase?: DbClient;
+  userId?: string | null;
+  includeOwnership?: boolean;
+}): Promise<Ride[]> {
   try {
     const supabase = options?.supabase ?? (await createClient());
     const userIdPromise = options?.userId === undefined
       ? supabase.auth.getUser().then(({ data }) => data.user?.id ?? null)
       : Promise.resolve(options.userId);
+    const ownership = Boolean(options?.includeOwnership);
     let rows: RideRow[] | null;
-    const primary = await supabase
-      .from("requests")
-      .select(PUBLIC_REQUEST_COLUMNS)
-      .in("status", ["open", "claimed"])
-      .order("created_at", { ascending: false })
-      .limit(100);
-    if (primary.error) {
-      const fallback = await supabase
+    let primary: { data: unknown; error: unknown };
+    if (ownership) {
+      primary = await supabase
         .from("requests")
-        .select(REQUEST_COLUMNS_WITHOUT_PHOTO)
+        .select(AUTH_REQUEST_COLUMNS)
         .in("status", ["open", "claimed"])
         .order("created_at", { ascending: false })
         .limit(100);
-      rows = fallback.data;
     } else {
-      rows = primary.data;
+      primary = await supabase
+        .from("requests")
+        .select(PUBLIC_REQUEST_COLUMNS)
+        .in("status", ["open", "claimed"])
+        .order("created_at", { ascending: false })
+        .limit(100);
+    }
+    if (primary.error) {
+      let fallback: { data: unknown; error: unknown };
+      if (ownership) {
+        fallback = await supabase
+          .from("requests")
+          .select(AUTH_REQUEST_COLUMNS_BASIC)
+          .in("status", ["open", "claimed"])
+          .order("created_at", { ascending: false })
+          .limit(100);
+      } else {
+        fallback = await supabase
+          .from("requests")
+          .select(REQUEST_COLUMNS_WITHOUT_PHOTO)
+          .in("status", ["open", "claimed"])
+          .order("created_at", { ascending: false })
+          .limit(100);
+      }
+      rows = fallback.data as RideRow[] | null;
+    } else {
+      rows = primary.data as RideRow[] | null;
     }
 
     const userId = await userIdPromise;

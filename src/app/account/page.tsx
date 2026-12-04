@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AccountForm } from "@/components/account-form";
@@ -8,6 +9,7 @@ import { LogoutButton } from "@/components/logout-button";
 import { SiteHeader } from "@/components/site-header";
 import { Stars } from "@/components/stars";
 import { loadReceivedReviews } from "@/lib/reviews";
+import { loadPublicRides } from "@/lib/rides-server";
 
 export const metadata: Metadata = { title: "Mijn account · Ritjes.com" };
 
@@ -29,7 +31,13 @@ export default async function AccountPage() {
   const phone = profile?.phone?.trim() || (typeof user.user_metadata?.phone === "string" ? user.user_metadata.phone : "");
   const accountType = profile?.account_type === "zakelijk" ? "Zakelijk" : "Particulier";
   const displayName = initialName || "Stel je naam in";
-  const { reviews, average } = await loadReceivedReviews(user.id);
+  const [{ reviews, average }, loadedRides] = await Promise.all([
+    loadReceivedReviews(user.id),
+    loadPublicRides({ supabase, userId: user.id, includeOwnership: true }),
+  ]);
+  const myRides = loadedRides
+    .filter((ride) => ride.createdBy === user.id || ride.claimedBy === user.id)
+    .slice(0, 6);
 
   return (
     <>
@@ -69,6 +77,38 @@ export default async function AccountPage() {
           </aside>
 
           <div className="account-main">
+            <section className="account-card">
+              <div className="account-card-head">
+                <h2>Mijn ritjes</h2>
+                <Link href="/feed?filter=placed">Bekijk alles</Link>
+              </div>
+              {myRides.length ? (
+                <ul className="account-ride-list">
+                  {myRides.map((ride) => {
+                    const placed = ride.createdBy === user.id;
+                    return (
+                      <li key={ride.id}>
+                        <Link href={`/rides/${ride.id}`} className="account-ride">
+                          <span className="account-ride-route">{ride.origin} → {ride.destination}</span>
+                          <span className="account-ride-title">{ride.title}</span>
+                          <span className="account-ride-meta">
+                            <span className={placed ? "account-ride-label" : "account-ride-label account-ride-label-accepted"}>
+                              {placed ? "Geplaatst" : "Geaccepteerd"}
+                            </span>
+                            <span className={ride.status === "open" ? "account-ride-status" : "account-ride-status accepted"}>
+                              {ride.status === "open" ? "Open" : "Geaccepteerd"}
+                            </span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="account-muted">Je hebt nog geen eigen ritjes.</p>
+              )}
+            </section>
+
             <section className="account-card">
               <h2>Beoordelingen</h2>
               {average !== null ? (

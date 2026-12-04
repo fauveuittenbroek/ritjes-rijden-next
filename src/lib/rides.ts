@@ -28,6 +28,8 @@ export type Ride = {
   createdAt: string;
   isCreator?: boolean;
   isClaimer?: boolean;
+  createdBy?: string | null;
+  claimedBy?: string | null;
   originPoint?: [number, number];
   destinationPoint?: [number, number];
 };
@@ -89,6 +91,8 @@ export function rideFromRequest(row: RequestRow): Ride {
     deadline: row.deadline_date,
     status: row.status,
     createdAt: row.created_at,
+    createdBy: row.created_by ?? null,
+    claimedBy: row.claimed_by ?? null,
   };
 }
 
