@@ -20,9 +20,13 @@ async function getUser(request: NextRequest): Promise<{ user: { id: string } | n
           return request.cookies.getAll();
         },
         setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+          const host = request.nextUrl.hostname;
+          const cookieDomain = host === "ritjes.com" || host === "www.ritjes.com" || host.endsWith(".ritjes.com") ? ".ritjes.com" : undefined;
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
           response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, cookieDomain ? { ...options, domain: cookieDomain } : options),
+          );
         },
       },
     },

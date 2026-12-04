@@ -1,8 +1,10 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 export async function createClient() {
   const cookieStore = await cookies();
+  const host = ((await headers()).get("host") ?? "").split(":")[0].toLowerCase();
+  const isRitjesDomain = host === "ritjes.com" || host === "www.ritjes.com" || host.endsWith(".ritjes.com");
 
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -14,7 +16,9 @@ export async function createClient() {
         },
         setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
           try {
-            cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, isRitjesDomain ? { ...options, domain: ".ritjes.com" } : options),
+            );
           } catch {
           }
         },
