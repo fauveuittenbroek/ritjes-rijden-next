@@ -203,6 +203,9 @@ function HomeAuthDialog({
         email: registerEmail,
         password: registerPassword,
         options: {
+          ...(next
+            ? { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath(next))}` }
+            : {}),
           data: {
             display_name: displayName,
             first_name: firstName.trim(),

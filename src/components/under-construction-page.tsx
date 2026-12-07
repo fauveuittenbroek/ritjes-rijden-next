@@ -25,7 +25,7 @@ export function UnderConstructionPage() {
               <p className="construction-lead">
                 Straks vind je hier eenvoudig iemand die jouw spullen of jou kan meenemen. We leggen de laatste hand aan de site.
               </p>
-              <p className="construction-prompt">Wil je op de hoogte blijven van de ontwikkelingen?</p>
+              <p className="construction-prompt">Spullen laten meenemen of een lift regelen met mensen die toch al die kant op rijden? Meld je aan voor vroege toegang in jouw buurt.</p>
               <WaitlistForm />
             </div>
 

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 export function WaitlistForm() {
   const [client] = useState(() => createClient());
   const [email, setEmail] = useState("");
+  const [woonplaats, setWoonplaats] = useState("");
   const [consent, setConsent] = useState(false);
   const [honeypot, setHoneypot] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,6 +20,10 @@ export function WaitlistForm() {
       setError("Geef toestemming om updates over Ritjes.com te ontvangen.");
       return;
     }
+    if (woonplaats.trim().length < 2) {
+      setError("Vul je woonplaats in, bijvoorbeeld Nieuwer Ter Aa.");
+      return;
+    }
     if (honeypot.trim()) {
       setMessage("Bedankt! Je staat op de lijst.");
       return;
@@ -30,13 +35,14 @@ export function WaitlistForm() {
     try {
       const { error: insertError } = await client
         .from("launch_waitlist")
-        .insert({ email: email.trim().toLowerCase(), consented: true });
+        .insert({ email: email.trim().toLowerCase(), woonplaats: woonplaats.trim(), consented: true });
       if (insertError && insertError.code !== "23505") {
         setError("Aanmelden is niet gelukt. Probeer het later opnieuw.");
         return;
       }
       setMessage(insertError ? "Je staat al op de lijst. Bedankt!" : "Gelukt! We laten je per e-mail weten wanneer Ritjes.com klaar is.");
       setEmail("");
+      setWoonplaats("");
       setConsent(false);
     } catch {
       setError("Aanmelden is niet gelukt. Probeer het later opnieuw.");
@@ -47,21 +53,36 @@ export function WaitlistForm() {
 
   return (
     <form className="waitlist-form" onSubmit={submit}>
-      <label htmlFor="waitlist-email">E-mailadres</label>
-      <div className="waitlist-input-row">
-        <input
-          id="waitlist-email"
-          type="email"
-          autoComplete="email"
-          placeholder="jij@voorbeeld.nl"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-        <button type="submit" disabled={busy}>
-          {busy ? "Bezig…" : "Houd mij op de hoogte"}
-        </button>
+      <div className="waitlist-fields">
+        <div className="waitlist-field">
+          <label htmlFor="waitlist-email">E-mailadres</label>
+          <input
+            id="waitlist-email"
+            type="email"
+            autoComplete="email"
+            placeholder="jij@voorbeeld.nl"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </div>
+        <div className="waitlist-field">
+          <label htmlFor="waitlist-woonplaats">Woonplaats</label>
+          <input
+            id="waitlist-woonplaats"
+            type="text"
+            autoComplete="address-level2"
+            placeholder="Bijv. Nieuwer Ter Aa"
+            maxLength={100}
+            required
+            value={woonplaats}
+            onChange={(event) => setWoonplaats(event.target.value)}
+          />
+        </div>
       </div>
+      <button type="submit" className="waitlist-submit" disabled={busy}>
+        {busy ? "Bezig…" : "Meld me aan voor vroege toegang"}
+      </button>
       <div className="waitlist-honeypot" aria-hidden="true">
         <label htmlFor="waitlist-website">Website</label>
         <input

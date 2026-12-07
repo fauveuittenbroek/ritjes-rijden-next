@@ -11,7 +11,7 @@ import { CounterOfferForm } from "@/components/counter-offer-form";
 import { OfferCard } from "@/components/offer-card";
 import { geocodePlace } from "@/lib/geocode";
 import { distanceBetween } from "@/lib/distance";
-import { requireSiteAccess } from "@/lib/access";
+import { redirectBlockedSignedInUser } from "@/lib/access";
 import { AcceptRideButton } from "@/components/accept-ride-button";
 import { DeleteRideButton } from "@/components/delete-ride-button";
 import { HandshakePanel } from "@/components/handshake-panel";
@@ -105,7 +105,7 @@ async function RideMapSection({ ride }: { ride: Ride }) {
 
 export default async function RidePage({ params }: { params: Params }) {
   const { id } = await params;
-  await requireSiteAccess(`/rides/${id}`);
+  await redirectBlockedSignedInUser();
   const { ride, isAuthed } = await loadRide(id);
   if (!ride) notFound();
   const supabase = await createClient();
@@ -230,7 +230,7 @@ export default async function RidePage({ params }: { params: Params }) {
                   {!isAuthed ? (
                     <>
                       <p>{ride.status === "open" ? "Log in om dit ritje te accepteren." : "Log in om de gegevens van dit ritje te bekijken."}</p>
-                      <Link className="button-primary" href="/login">
+                      <Link className="button-primary" href={`/login?next=${encodeURIComponent(`/rides/${ride.id}`)}`}>
                         Inloggen
                       </Link>
                     </>

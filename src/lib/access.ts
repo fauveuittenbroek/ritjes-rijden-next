@@ -37,6 +37,13 @@ export function safeNext(value: string | null | undefined): string {
   return value;
 }
 
+export async function redirectBlockedSignedInUser(): Promise<void> {
+  const access = await getSiteAccess();
+  if (access.userId && access.constructionMode && !access.isTester) {
+    redirect("/");
+  }
+}
+
 export async function requireSiteAccess(nextPath: string): Promise<SiteAccess & { userId: string }> {
   const access = await getSiteAccess();
   if (!access.userId) {

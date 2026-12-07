@@ -3,7 +3,10 @@ import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ??
+      (process.env.NODE_ENV === "production" ? "https://www.ritjes.com" : "http://localhost:3000"),
+  ),
   title: "Ritjes Rijden",
   description: "Deel en ontdek ritjes.",
 };

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { OAUTH_FLOW_COOKIE, oauthCookieDomain, oauthFingerprint, safeNextPath } from "@/lib/oauth";
+import { inviteTokenFromCookieHeader } from "@/lib/invite";
 
 type PendingCookie = { name: string; value: string; options: CookieOptions };
 type FlowRow = { verifier?: string; next_path?: string | null };
@@ -124,7 +125,14 @@ export async function handleOAuthCallback(request: Request) {
         flowId ? "flow_invalid_or_expired" : errorDetail(error),
       );
     }
-    const response = NextResponse.redirect(new URL(safeNextPath(url.searchParams.get("next")), url.origin));
+    const nextParam = url.searchParams.get("next");
+    const inviteToken = inviteTokenFromCookieHeader(request.headers.get("cookie"));
+    const destination = nextParam
+      ? safeNextPath(nextParam)
+      : inviteToken
+        ? `/uitnodiging/${encodeURIComponent(inviteToken)}`
+        : safeNextPath(null);
+    const response = NextResponse.redirect(new URL(destination, url.origin));
     applyCookies(response, pendingCookies, domain);
     clearFlowCookie(response, hostname);
     return response;

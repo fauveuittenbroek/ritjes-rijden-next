@@ -22,13 +22,13 @@ export default function PrivacyPage() {
         <li>Je voornaam of weergavenaam voor je profiel en de verzoeken die je plaatst, en een profielfoto als je die uploadt.</li>
         <li>Gegevens die je in een verzoek invult, zoals vertrek, bestemming, exact ophaaladres, exact afleveradres, instructies, datum/tijd, vergoeding, aantal personen en foto.</li>
         <li>Tegenvoorstellen die je doet of ontvangt, zoals het voorgestelde bedrag, je korte bericht en de status daarvan.</li>
-        <li>Je e-mailadres en toestemmingsmoment als je je aanmeldt voor e-mailupdates over de lancering.</li>
+        <li>Je e-mailadres, woonplaats en toestemmingsmoment als je je aanmeldt voor e-mailupdates over de lancering.</li>
         <li>Gebeurtenissen rond accepteren, vrijgeven en wijzigen van verzoeken, voor de werking en controle van de dienst.</li>
         <li>Technische gegevens die nodig zijn om de website veilig en werkend te houden.</li>
       </ul>
 
       <h2>3. Waarom en op welke grond verwerken we die?</h2>
-      <p>We verwerken accountgegevens en verzoekinformatie om Ritjes.com te leveren, verzoeken te tonen en gebruikers met elkaar in contact te brengen. De grondslag is uitvoering van de dienst die je aanvraagt. Als je je aanmeldt voor lanceringupdates, gebruiken we je e-mailadres daarvoor op basis van je toestemming. We verwerken noodzakelijke beveiligings- en gebeurtenisgegevens voor het veilig beheren van de dienst en het behandelen van misbruik. Je aanvaarding van de gebruiksvoorwaarden en bevestiging dat je de privacyverklaring hebt gelezen, worden met versienummer en tijdstip geregistreerd.</p>
+      <p>We verwerken accountgegevens en verzoekinformatie om Ritjes.com te leveren, verzoeken te tonen en gebruikers met elkaar in contact te brengen. De grondslag is uitvoering van de dienst die je aanvraagt. Als je je aanmeldt voor lanceringupdates, gebruiken we je e-mailadres en woonplaats om de lancering per regio te plannen en je relevante informatie te sturen, op basis van je toestemming. We verwerken noodzakelijke beveiligings- en gebeurtenisgegevens voor het veilig beheren van de dienst en het behandelen van misbruik. Je aanvaarding van de gebruiksvoorwaarden en bevestiging dat je de privacyverklaring hebt gelezen, worden met versienummer en tijdstip geregistreerd.</p>
 
       <h2>4. Wat is zichtbaar voor anderen?</h2>
       <p>Verzoeken zijn openbaar zichtbaar. De ingevulde weergavenaam, route, overige informatie en foto in het verzoek kunnen daarom door bezoekers worden gezien. Exacte ophaal- en afleveradressen worden alleen getoond aan de plaatser en de ingelogde rijder die het verzoek heeft geaccepteerd. E-mailadressen van de wachtlijst zijn niet openbaar. Vul geen gevoelige informatie in die anderen niet mogen zien. Je e-mailadres wordt niet op de openbare pagina getoond. Wanneer iemand je verzoek accepteert, sturen we je diens naam en e-mailadres zodat jullie de rit kunnen afstemmen.</p>

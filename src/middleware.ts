@@ -1,11 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { INVITE_COOKIE, inviteTokenFromPath } from "@/lib/invite";
 
 const CANONICAL_ORIGIN = "https://www.ritjes.com";
 
 const PROTECTED_PREFIXES = ["/rides", "/feed", "/requests", "/account", "/admin"];
 
+const SHAREABLE_RIDE_PATH = /^\/rides\/[^/]+(\/opengraph-image)?\/?$/;
+
 function isProtected(pathname: string): boolean {
+  if (SHAREABLE_RIDE_PATH.test(pathname)) return false;
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
@@ -58,7 +62,20 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!isProtected(request.nextUrl.pathname)) {
-    return NextResponse.next();
+    const response = NextResponse.next();
+    const inviteToken = inviteTokenFromPath(request.nextUrl.pathname);
+    if (inviteToken) {
+      response.cookies.set({
+        name: INVITE_COOKIE,
+        value: inviteToken,
+        httpOnly: true,
+        secure: !isLocalhost,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60,
+      });
+    }
+    return response;
   }
 
   const { user, response } = await getUser(request);
