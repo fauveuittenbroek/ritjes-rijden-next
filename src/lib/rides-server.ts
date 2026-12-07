@@ -103,7 +103,9 @@ export const loadRide = cache(async (id: string): Promise<{ ride: Ride | null; i
     if (user) {
       result = await supabase.from("requests").select(AUTH_REQUEST_COLUMNS).eq("id", id).maybeSingle();
     } else {
-      result = await supabase.from("requests").select(PUBLIC_REQUEST_COLUMNS).eq("id", id).maybeSingle();
+      const { data, error } = await supabase.rpc("get_public_request", { _id: id });
+      const row = Array.isArray(data) ? data[0] : data;
+      result = { data: (row as RideRow | undefined) ?? null, error };
     }
     if (result.error) {
       result = user

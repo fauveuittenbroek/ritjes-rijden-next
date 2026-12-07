@@ -123,7 +123,7 @@ export default async function RidePage({ params }: { params: Params }) {
   const headerList = await headers();
   const host = headerList.get("host") ?? "localhost:3000";
   const protocol = headerList.get("x-forwarded-proto") ?? "http";
-  const shareText = `Wil iemand ${ride.title} meenemen van ${ride.origin} naar ${ride.destination}? Bekijk op ritjes: ${protocol}://${host}/rides/${ride.id}`;
+  const shareText = `Wil iemand ${ride.title} meenemen van ${ride.origin} naar ${ride.destination}? Bekijk op ritjes: ${protocol}://${host}/rides/${ride.id}?v=${Date.now()}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
   const statusText = ride.status === "open" ? "Open" : completion ? "Afgerond" : "Geaccepteerd";
   const statusClass = ride.status === "open" ? "is-open" : completion ? "is-completed" : "is-claimed";
