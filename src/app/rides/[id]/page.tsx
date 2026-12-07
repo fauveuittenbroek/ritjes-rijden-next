@@ -6,9 +6,6 @@ import { Suspense } from "react";
 import { MapPoint, Ride } from "@/lib/rides";
 import { createClient } from "@/lib/supabase/server";
 import { loadRide, publicPhotoUrl } from "@/lib/rides-server";
-import { loadRideOffers } from "@/lib/request-offers";
-import { CounterOfferForm } from "@/components/counter-offer-form";
-import { OfferCard } from "@/components/offer-card";
 import { geocodePlace } from "@/lib/geocode";
 import { distanceBetween } from "@/lib/distance";
 import { redirectBlockedSignedInUser } from "@/lib/access";
@@ -112,7 +109,6 @@ export default async function RidePage({ params }: { params: Params }) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const offers = ride.status === "open" ? await loadRideOffers(ride.id) : [];
   const completion = ride.status === "claimed" ? await loadRideCompletion(ride.id) : null;
   const handshakes = ride.status === "claimed"
     ? await loadHandshakeStatus(ride.id)
@@ -254,10 +250,7 @@ export default async function RidePage({ params }: { params: Params }) {
                       </div>
                     </>
                   ) : (
-                    <>
-                      <AcceptRideButton requestId={ride.id} />
-                      <CounterOfferForm requestId={ride.id} requestedReward={ride.reward} />
-                    </>
+                    <AcceptRideButton requestId={ride.id} />
                   )}
                 </div>
               </section>
@@ -274,20 +267,6 @@ export default async function RidePage({ params }: { params: Params }) {
                 </section>
               )}
 
-              {offers.length > 0 && (
-                <section className="detail-card ride-offers" aria-live="polite">
-                  <h2>{ride.isCreator ? "Tegenvoorstellen" : "Jouw tegenvoorstel"}</h2>
-                  {(ride.isCreator ? offers : offers.filter((offer) => offer.offeredBy === user?.id)).map((offer) => (
-                    <OfferCard
-                      key={offer.id}
-                      offer={offer}
-                      canRespond={Boolean(ride.isCreator && offer.status === "proposed")}
-                      canWithdraw={Boolean(offer.offeredBy === user?.id && offer.status === "proposed")}
-                      offererLabel={offer.offererName ?? "Rijder"}
-                    />
-                  ))}
-                </section>
-              )}
             </aside>
           </div>
 
