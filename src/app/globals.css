@@ -105,6 +105,9 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
 .admin-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; background: #fff; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
 .admin-table th, .admin-table td { text-align: left; padding: 0.7rem 0.85rem; border-bottom: 1px solid var(--line); }
 .admin-table th { font-weight: 600; color: var(--brand); background: var(--brand-soft); }
+.invite-admin-link { color: var(--brand); overflow-wrap: anywhere; }
+.invite-status-on { color: #2e7d5b; font-weight: 700; }
+.invite-status-off { color: #a33d3d; font-weight: 700; }
 .ride-empty { color: var(--muted); }
 .detail-back { display: inline-flex; align-items: center; gap: 0.3rem; margin-bottom: 1rem; color: var(--muted); font-weight: 600; text-decoration: none; }
 .detail-back:hover { color: var(--brand); }

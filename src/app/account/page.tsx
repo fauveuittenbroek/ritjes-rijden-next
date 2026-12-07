@@ -22,13 +22,16 @@ export default async function AccountPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, phone, account_type, avatar_path")
+    .select("display_name, phone, woonplaats, account_type, avatar_path")
     .eq("id", user.id)
     .maybeSingle();
 
   const metadataName = user.user_metadata?.display_name;
   const initialName = profile?.display_name?.trim() || (typeof metadataName === "string" ? metadataName : "");
   const phone = profile?.phone?.trim() || (typeof user.user_metadata?.phone === "string" ? user.user_metadata.phone : "");
+  const woonplaats =
+    profile?.woonplaats?.trim() ||
+    (typeof user.user_metadata?.woonplaats === "string" ? user.user_metadata.woonplaats.trim() : "");
   const accountType = profile?.account_type === "zakelijk" ? "Zakelijk" : "Particulier";
   const displayName = initialName || "Stel je naam in";
   const [{ reviews, average }, loadedRides] = await Promise.all([
@@ -65,6 +68,10 @@ export default async function AccountPage() {
               <div>
                 <dt>Type</dt>
                 <dd>{accountType}</dd>
+              </div>
+              <div>
+                <dt>Woonplaats</dt>
+                <dd>{woonplaats || "Niet ingevuld"}</dd>
               </div>
               <div>
                 <dt>Telefoon</dt>

@@ -40,6 +40,7 @@ export default async function AdminPage() {
       <SiteHeader />
       <main>
         <Link href="/feed">Terug naar overzicht</Link>
+        <p><Link href="/admin/uitnodigingen">Uitnodigingslinks bekijken</Link></p>
         <h1>Beheerhistorie</h1>
         {events?.length ? (
           <table className="admin-table">

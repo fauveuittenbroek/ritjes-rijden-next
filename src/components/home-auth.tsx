@@ -114,6 +114,7 @@ function HomeAuthDialog({
   const [registerEmail, setRegisterEmail] = useState("");
   const [registerPassword, setRegisterPassword] = useState("");
   const [phone, setPhone] = useState("");
+  const [woonplaats, setWoonplaats] = useState("");
   const [accountType, setAccountType] = useState<AccountType>("particulier");
   const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [confirmation, setConfirmation] = useState(false);
@@ -189,6 +190,10 @@ function HomeAuthDialog({
       setMessage("Vul je voornaam in en accepteer de gebruiksvoorwaarden en privacyverklaring.");
       return;
     }
+    if (woonplaats.trim().length < 2) {
+      setMessage("Vul je woonplaats in, bijvoorbeeld Nieuwer Ter Aa.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -211,6 +216,7 @@ function HomeAuthDialog({
             first_name: firstName.trim(),
             last_name: lastName.trim(),
             phone: phone.trim() || null,
+            woonplaats: woonplaats.trim(),
             account_type: accountType,
             terms_accepted: true,
             privacy_acknowledged: true,
@@ -459,6 +465,16 @@ function HomeAuthDialog({
                 onChange={(event) => setRegisterPassword(event.target.value)}
               />
               <p className="home-auth-hint">{PASSWORD_REQUIREMENT_TEXT}</p>
+              <input
+                type="text"
+                placeholder="Woonplaats"
+                aria-label="Woonplaats"
+                autoComplete="address-level2"
+                maxLength={100}
+                required
+                value={woonplaats}
+                onChange={(event) => setWoonplaats(event.target.value)}
+              />
               <input
                 type="tel"
                 placeholder="Telefoonnummer (optioneel)"
