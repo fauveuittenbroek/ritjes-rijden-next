@@ -11,6 +11,7 @@ import { distanceBetween } from "@/lib/distance";
 import { redirectBlockedSignedInUser } from "@/lib/access";
 import { AcceptRideButton } from "@/components/accept-ride-button";
 import { InlinePriceForm } from "@/components/inline-price-form";
+import { EditRequestForm } from "@/components/edit-request-form";
 import { DeleteRideButton } from "@/components/delete-ride-button";
 import { HandshakePanel } from "@/components/handshake-panel";
 import { ReviewForm } from "@/components/review-form";
@@ -247,11 +248,29 @@ export default async function RidePage({ params }: { params: Params }) {
                     <>
                       <p>Dit is je eigen verzoek; je kunt het niet zelf accepteren.</p>
                       <div className="ride-owner-actions">
-                        <Link className="button-secondary" href={`/requests/${ride.id}/edit`}>
-                          Bewerk
-                        </Link>
                         <DeleteRideButton requestId={ride.id} photoPath={ride.photoPath ?? null} />
                       </div>
+                      <details className="ride-edit-inline">
+                        <summary className="button-secondary">Bewerk</summary>
+                        <EditRequestForm
+                          requestId={ride.id}
+                          initial={{
+                            type: ride.type,
+                            itemDescription: ride.itemDescription ?? null,
+                            numPeople: ride.numPeople,
+                            note: ride.description,
+                            vertrekplaats: ride.origin,
+                            bestemming: ride.destination,
+                            ophaaladres: ride.pickupAddress,
+                            afleveradres: ride.deliveryAddress,
+                            reward: ride.reward,
+                            scheduledAt: ride.scheduledAt,
+                            deadline: ride.deadline,
+                            contactName: ride.contactName ?? null,
+                            photoPath: ride.photoPath ?? null,
+                          }}
+                        />
+                      </details>
                       <InlinePriceForm requestId={ride.id} initialReward={ride.reward} />
                     </>
                   ) : (

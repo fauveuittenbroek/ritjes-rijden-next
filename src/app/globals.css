@@ -273,6 +273,11 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
 .button-secondary { border: 2px solid var(--brand); color: var(--brand); background: #fff; }
 .button-secondary:hover { background: var(--brand-soft); }
 .ride-owner-actions .button-secondary, .button-danger { padding: 0.6rem 0.8rem; font-size: 1rem; min-height: 2.75rem; }
+.ride-edit-inline { margin-top: 0.9rem; }
+.ride-edit-inline summary { display: inline-flex; width: fit-content; list-style: none; cursor: pointer; }
+.ride-edit-inline summary::-webkit-details-marker { display: none; }
+.ride-edit-inline[open] summary { margin-bottom: 0.9rem; }
+.ride-edit-inline .request-form { margin-top: 0.4rem; }
 .button-danger { border: 2px solid #a93226; border-radius: 0.75rem; background: white; color: #a93226; font-weight: 600; cursor: pointer; }
 .button-danger:hover { background: #fbebea; }
 
