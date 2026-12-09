@@ -82,6 +82,7 @@ export default async function AccountPage() {
             <p className="account-note">
               Je e-mailadres en telefoonnummer zijn niet openbaar zichtbaar.
             </p>
+            <a className="account-edit-link" href="#contactgegevens">Contactgegevens aanpassen</a>
           </aside>
 
           <div className="account-main">
@@ -150,7 +151,7 @@ export default async function AccountPage() {
               <ProfileNameForm userId={user.id} initialName={initialName} />
             </section>
 
-            <section className="account-card">
+            <section className="account-card" id="contactgegevens">
               <h2>Contactgegevens</h2>
               <p className="account-muted">
                 Je telefoonnummer en woonplaats zijn niet openbaar. Na een match delen we je telefoonnummer met de andere partij.

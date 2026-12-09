@@ -8,6 +8,16 @@ import type { RequestFormInitial } from "@/components/request-form-types";
 
 type RequestType = "goederen" | "personen";
 
+function parseReward(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const normalized = trimmed.includes(",")
+    ? trimmed.replace(/\./g, "").replace(",", ".")
+    : trimmed;
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? amount : null;
+}
+
 const MAX_PHOTO_EDGE = 1600;
 const PHOTO_QUALITY = 0.8;
 
@@ -164,6 +174,12 @@ export function RequestForm({
       return;
     }
 
+    const reward = parseReward(price);
+    if (price.trim() && (reward === null || reward < 0 || reward > 10000)) {
+      setError("Vul een geldige vergoeding in tussen € 0 en € 10.000.");
+      return;
+    }
+
     const schedule = type === "personen"
       ? parseScheduledAt(rideDate, rideTime)
       : { scheduledAt: null, error: null };
@@ -222,7 +238,7 @@ export function RequestForm({
         bestemming: destination.trim(),
         ophaaladres: pickup.trim() || null,
         afleveradres: delivery.trim() || null,
-        reward: price ? Number(price.replace(",", ".")) : null,
+        reward,
         contact_name: by.trim() || null,
         scheduled_at: type === "personen" ? scheduledAt : null,
         deadline_date: type === "goederen" ? deadline || null : null,
@@ -487,13 +503,17 @@ export function RequestForm({
         <label htmlFor="request-price">Vergoeding (€)</label>
         <input
           id="request-price"
-          type="number"
-          min={0}
-          step="0.01"
+          type="text"
           inputMode="decimal"
+          placeholder="Bijv. 15,00"
           value={price}
           onChange={(event) => setPrice(event.target.value)}
         />
+        <p className="request-price-hint">
+          {parseReward(price) !== null
+            ? `Totaalbedrag voor de hele rit: € ${parseReward(price)!.toFixed(2).replace(".", ",")}`
+            : "Totaalbedrag voor de hele rit. Je kunt een komma of punt gebruiken."}
+        </p>
       </div>
 
       <p className="request-groups">Je verzoek wordt openbaar geplaatst en is direct zichtbaar op de overzichtspagina.</p>

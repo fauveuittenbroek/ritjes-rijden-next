@@ -27,6 +27,10 @@ export function UnderConstructionPage() {
               </p>
               <p className="construction-prompt">Spullen laten meenemen of een lift regelen met mensen die toch al die kant op rijden? Meld je aan voor vroege toegang in jouw buurt.</p>
               <WaitlistForm />
+              <p className="construction-brand-note">
+                <strong>Ritjes.com</strong><br />
+                Lokaal vervoer door mensen onderling. Bekijk ritjes, plaats een verzoek of help iemand onderweg.
+              </p>
             </div>
 
             <div className="construction-visual" aria-hidden="true">
