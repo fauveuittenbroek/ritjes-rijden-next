@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { PasswordInput } from "@/components/password-input";
 import { isPasswordValid, PASSWORD_REQUIREMENT_TEXT } from "@/lib/password";
 import { authErrorMessage, networkErrorMessage } from "@/lib/auth-errors";
+import { normalizeNlMobile } from "@/lib/phone";
 
 type AuthMode = "login" | "register";
 type AccountType = "particulier" | "zakelijk";
@@ -194,6 +195,11 @@ function HomeAuthDialog({
       setMessage("Vul je woonplaats in, bijvoorbeeld Nieuwer Ter Aa.");
       return;
     }
+    const normalizedPhone = phone.trim() ? normalizeNlMobile(phone) : null;
+    if (phone.trim() && !normalizedPhone) {
+      setMessage("Vul een geldig Nederlands mobiel nummer in, bijvoorbeeld 6 12 34 56 78.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -215,7 +221,7 @@ function HomeAuthDialog({
             display_name: displayName,
             first_name: firstName.trim(),
             last_name: lastName.trim(),
-            phone: phone.trim() || null,
+            phone: normalizedPhone,
             woonplaats: woonplaats.trim(),
             account_type: accountType,
             terms_accepted: true,
@@ -475,14 +481,20 @@ function HomeAuthDialog({
                 value={woonplaats}
                 onChange={(event) => setWoonplaats(event.target.value)}
               />
-              <input
-                type="tel"
-                placeholder="Telefoonnummer (optioneel)"
-                aria-label="Telefoonnummer (optioneel)"
-                autoComplete="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-              />
+              <div className="phone-input-group">
+                <span className="phone-prefix"><span className="phone-flag" aria-hidden="true" /> +31</span>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="6 12 34 56 78"
+                  aria-label="Mobiel nummer (optioneel)"
+                  autoComplete="tel-national"
+                  maxLength={14}
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                />
+              </div>
+              <p className="phone-input-hint home-auth-hint">Mobiel nummer voor WhatsApp, optioneel. Later aan te passen.</p>
               <label className="home-auth-consent">
                 <input
                   type="checkbox"

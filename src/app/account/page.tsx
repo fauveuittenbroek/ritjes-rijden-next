@@ -11,6 +11,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Stars } from "@/components/stars";
 import { loadReceivedReviews } from "@/lib/reviews";
 import { loadPublicRides } from "@/lib/rides-server";
+import { formatNlPhone, nationalMobileInput } from "@/lib/phone";
 
 export const metadata: Metadata = { title: "Mijn account · Ritjes.com" };
 
@@ -33,6 +34,7 @@ export default async function AccountPage() {
   const woonplaats =
     profile?.woonplaats?.trim() ||
     (typeof user.user_metadata?.woonplaats === "string" ? user.user_metadata.woonplaats.trim() : "");
+  const displayPhone = formatNlPhone(phone);
   const accountType = profile?.account_type === "zakelijk" ? "Zakelijk" : "Particulier";
   const displayName = initialName || "Stel je naam in";
   const [{ reviews, average }, loadedRides] = await Promise.all([
@@ -76,7 +78,7 @@ export default async function AccountPage() {
               </div>
               <div>
                 <dt>Telefoon</dt>
-                <dd>{phone || "Niet ingevuld"}</dd>
+                <dd>{displayPhone || "Niet ingevuld"}</dd>
               </div>
             </dl>
             <p className="account-note">
@@ -158,7 +160,7 @@ export default async function AccountPage() {
               </p>
               <ProfileDetailsForm
                 userId={user.id}
-                initialPhone={phone}
+                initialPhone={nationalMobileInput(phone)}
                 initialWoonplaats={woonplaats}
               />
             </section>

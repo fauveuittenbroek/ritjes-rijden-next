@@ -33,6 +33,13 @@ nav { display: flex; flex-wrap: wrap; gap: 1rem; }
 form { display: grid; gap: 0.8rem; max-width: 28rem; }
 input, textarea, select, button { font: inherit; }
 input, textarea, select { width: 100%; padding: 0.8rem 1rem; border: 1px solid #c9d7e1; border-radius: 0.75rem; background: white; color: #10222f; }
+.phone-input-group { display: flex; align-items: stretch; }
+.phone-input-group .phone-prefix { display: flex; align-items: center; gap: 0.4rem; flex: 0 0 auto; padding: 0 0.8rem; background: #eef4f8; border: 1px solid #c9d7e1; border-right: 0; border-radius: 0.75rem 0 0 0.75rem; color: #184868; font-size: 0.9rem; font-weight: 700; white-space: nowrap; }
+.phone-flag { width: 1.25rem; height: 0.85rem; flex: 0 0 auto; border-radius: 0.12rem; background: linear-gradient(to bottom, #ae1c28 0 33.333%, #ffffff 33.333% 66.666%, #21468b 66.666% 100%); box-shadow: 0 0 0 1px rgb(16 34 47 / .12); }
+.phone-input-group input { flex: 1; min-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.phone-input-hint { margin: -0.35rem 0 0; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+.home-auth-form .phone-input-group .phone-prefix { border-radius: 12px 0 0 12px; }
+.home-auth-form .phone-input-group input { border-radius: 0 12px 12px 0; }
 input::placeholder, textarea::placeholder { color: #8296a3; }
 .password-field { position: relative; }
 .password-field input { padding-right: 2.75rem; }

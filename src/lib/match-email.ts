@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { escapeHtml, formatEuro, sendNotificationEmail } from "@/lib/email";
+import { formatNlPhone } from "@/lib/phone";
 
 type RequestRow = {
   created_by: string;
@@ -95,7 +96,7 @@ function emailHtml({
   const rideUrl = pageUrl(requestId);
   const contactLine = [
     other.name,
-    other.phone || "telefoon niet opgegeven",
+    formatNlPhone(other.phone) || "telefoon niet opgegeven",
     other.email || "e-mail niet opgegeven",
   ].filter(Boolean).join(" · ");
 
@@ -143,7 +144,7 @@ function emailText({
     "",
     plainDetails(rows),
     "",
-    `Contact ${other.name}: ${other.phone || "telefoon niet opgegeven"}${other.email ? ` · ${other.email}` : ""}`,
+    `Contact ${other.name}: ${formatNlPhone(other.phone) || "telefoon niet opgegeven"}${other.email ? ` · ${other.email}` : ""}`,
     wa ? `WhatsApp: ${wa}` : "",
     `Bekijk de rit: ${pageUrl(requestId)}`,
     "",

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { normalizeNlMobile } from "@/lib/phone";
 
 export function ProfileDetailsForm({
   userId,
@@ -25,9 +26,10 @@ export function ProfileDetailsForm({
     if (busy) return;
 
     const trimmedPhone = phone.trim();
+    const normalizedPhone = normalizeNlMobile(trimmedPhone);
     const trimmedWoonplaats = woonplaats.trim();
-    if (trimmedPhone.replace(/\D/g, "").length < 7) {
-      setMessage("Vul een geldig telefoonnummer in.");
+    if (!normalizedPhone) {
+      setMessage("Vul een geldig Nederlands mobiel nummer in, bijvoorbeeld 6 12 34 56 78.");
       return;
     }
     if (trimmedWoonplaats.length < 2) {
@@ -41,7 +43,7 @@ export function ProfileDetailsForm({
       const { error } = await client.from("profiles").upsert(
         {
           id: userId,
-          phone: trimmedPhone,
+          phone: normalizedPhone,
           woonplaats: trimmedWoonplaats,
         },
         { onConflict: "id" },
@@ -61,17 +63,22 @@ export function ProfileDetailsForm({
 
   return (
     <form onSubmit={submit}>
-      <label htmlFor="profile-phone">Telefoonnummer</label>
-      <input
-        id="profile-phone"
-        type="tel"
-        autoComplete="tel"
-        maxLength={30}
-        placeholder="06 12 34 56 78"
-        required
-        value={phone}
-        onChange={(event) => setPhone(event.target.value)}
-      />
+      <label htmlFor="profile-phone">Mobiel nummer (voor WhatsApp)</label>
+      <div className="phone-input-group">
+        <span className="phone-prefix"><span className="phone-flag" aria-hidden="true" /> +31</span>
+        <input
+          id="profile-phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          maxLength={14}
+          placeholder="6 12 34 56 78"
+          required
+          value={phone}
+          onChange={(event) => setPhone(event.target.value)}
+        />
+      </div>
+      <p className="phone-input-hint">Alleen een Nederlands mobiel nummer. Spaties en streepjes mogen.</p>
       <label htmlFor="profile-woonplaats">Woonplaats</label>
       <input
         id="profile-woonplaats"
