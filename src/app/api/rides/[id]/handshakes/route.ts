@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (error) return NextResponse.json({ error: "handshake_failed" }, { status: 400 });
 
   const row = Array.isArray(data) ? data[0] : data;
-  if (!row?.token) return NextResponse.json({ error: "handshake_failed" }, { status: 400 });
+  if (!row?.token || !row?.code) return NextResponse.json({ error: "handshake_failed" }, { status: 400 });
 
-  return NextResponse.json({ token: row.token, expiresAt: row.expires_at });
+  return NextResponse.json({ token: row.token, code: row.code, expiresAt: row.expires_at });
 }

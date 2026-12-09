@@ -18,6 +18,7 @@ export function AddressAutocomplete({
   onChange: (value: string, selected: boolean) => void;
 }) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [corrected, setCorrected] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [loading, setLoading] = useState(false);
@@ -32,6 +33,7 @@ export function AddressAutocomplete({
     const query = value.trim();
     if (query.length < 3) {
       setSuggestions([]);
+      setCorrected(null);
       setOpen(false);
       setLoading(false);
       return;
@@ -45,13 +47,15 @@ export function AddressAutocomplete({
           signal: controller.signal,
         });
         if (!response.ok) throw new Error();
-        const data = await response.json() as { suggestions?: Suggestion[] };
+        const data = await response.json() as { suggestions?: Suggestion[]; corrected?: string | null };
         setSuggestions(data.suggestions ?? []);
+        setCorrected(data.corrected ?? null);
         setActive(-1);
         setOpen(Boolean(data.suggestions?.length));
       } catch {
         if (!controller.signal.aborted) {
           setSuggestions([]);
+          setCorrected(null);
           setOpen(false);
         }
       } finally {
@@ -71,6 +75,7 @@ export function AddressAutocomplete({
     skipSearch.current = true;
     onChange(suggestion.label, true);
     setSuggestions([]);
+    setCorrected(null);
     setOpen(false);
     setActive(-1);
   }
@@ -118,6 +123,11 @@ export function AddressAutocomplete({
       {loading && <span className="address-loading" aria-hidden="true" />}
       {open && suggestions.length > 0 && (
         <ul className="address-suggestions" id={listId} role="listbox">
+          {corrected && (
+            <li className="address-corrected" role="presentation">
+              Bedoelde je <strong>{corrected}</strong>? Suggesties voor die spelling:
+            </li>
+          )}
           {suggestions.map((suggestion, index) => (
             <li
               key={suggestion.id}
