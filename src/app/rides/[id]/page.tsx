@@ -10,6 +10,7 @@ import { geocodePlace } from "@/lib/geocode";
 import { distanceBetween } from "@/lib/distance";
 import { redirectBlockedSignedInUser } from "@/lib/access";
 import { AcceptRideButton } from "@/components/accept-ride-button";
+import { InlinePriceForm } from "@/components/inline-price-form";
 import { DeleteRideButton } from "@/components/delete-ride-button";
 import { HandshakePanel } from "@/components/handshake-panel";
 import { ReviewForm } from "@/components/review-form";
@@ -251,6 +252,7 @@ export default async function RidePage({ params }: { params: Params }) {
                         </Link>
                         <DeleteRideButton requestId={ride.id} photoPath={ride.photoPath ?? null} />
                       </div>
+                      <InlinePriceForm requestId={ride.id} initialReward={ride.reward} />
                     </>
                   ) : (
                     <AcceptRideButton requestId={ride.id} />

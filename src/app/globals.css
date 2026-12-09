@@ -156,6 +156,14 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
 .ride-accept { display: grid; gap: 0.5rem; justify-items: start; margin-top: 1.25rem; }
 .ride-owner-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 1rem; width: 100%; }
 .ride-owner-actions > div { display: flex; align-items: center; }
+.inline-price-form { display: grid; gap: 0.4rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--line); }
+.inline-price-form label { font-size: 0.88rem; font-weight: 700; color: var(--muted); }
+.inline-price-row { display: flex; align-items: stretch; gap: 0.4rem; max-width: 22rem; }
+.inline-price-prefix { display: grid; place-items: center; padding: 0 0.7rem; border: 1px solid #c9d7e1; border-right: 0; border-radius: 0.75rem 0 0 0.75rem; background: #eef4f8; color: var(--brand); font-weight: 700; }
+.inline-price-row input { flex: 1; min-width: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.inline-price-row button { white-space: nowrap; }
+.inline-price-error { margin: 0; color: #a33d3d; font-size: 0.82rem; }
+.inline-price-message { margin: 0; color: #2e7d5b; font-size: 0.82rem; }
 @media (max-width: 960px) {
   .detail-layout { grid-template-columns: 1fr; }
   .detail-side { position: static; }
