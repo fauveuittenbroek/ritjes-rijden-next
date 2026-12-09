@@ -11,6 +11,7 @@ const MESSAGES: Record<string, string> = {
   pickup_first: "Bevestig eerst het ophalen.",
   not_available: "Deze rit kan nu niet worden bevestigd.",
   invalid_step: "Ongeldige stap.",
+  unauthorized: "Je sessie is verlopen. Log opnieuw in en probeer het nog een keer.",
 };
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -33,7 +34,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     _step: step,
     _code: code,
   });
-  if (error) return NextResponse.json({ error: "Bevestigen is niet gelukt. Probeer het opnieuw." }, { status: 400 });
+  if (error) {
+    console.error("[confirm-code] rpc failed", error.message);
+    return NextResponse.json({ error: "Bevestigen is niet gelukt. Probeer het opnieuw." }, { status: 400 });
+  }
 
   const result = typeof data === "string" ? data : Array.isArray(data) ? data[0] : null;
   if (result === "ok") return NextResponse.json({ ok: true });

@@ -62,7 +62,10 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!isProtected(request.nextUrl.pathname)) {
-    const response = NextResponse.next();
+    let response = NextResponse.next();
+    if (SHAREABLE_RIDE_PATH.test(request.nextUrl.pathname) && !request.nextUrl.pathname.endsWith("/opengraph-image")) {
+      response = (await getUser(request)).response;
+    }
     const inviteToken = inviteTokenFromPath(request.nextUrl.pathname);
     if (inviteToken) {
       response.cookies.set({

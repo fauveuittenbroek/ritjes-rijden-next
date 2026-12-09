@@ -23,6 +23,9 @@ import { SiteHeader } from "@/components/site-header";
 
 type Params = Promise<{ id: string }>;
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
   const { ride } = await loadRide(id);
