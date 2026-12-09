@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { HomeAuthButton, HomeAuthProvider } from "@/components/home-auth";
+import { AuthCookieCleanup } from "@/components/auth-cookie-cleanup";
 import { SiteHeader } from "@/components/site-header";
 import { getSiteAccess, safeNext } from "@/lib/access";
 
@@ -44,6 +45,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
 
   return (
     <>
+      <AuthCookieCleanup />
       <SiteHeader showAuth={false} />
       <main className="login-page">
         <HomeAuthProvider initialMode={mode} initialError={initialError} next={next} allowRegistration={allowRegistration}>

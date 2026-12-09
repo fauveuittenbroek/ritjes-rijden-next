@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { clearStaleAuthCookies } from "@/lib/auth-cookies";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -12,6 +13,7 @@ export function LogoutButton() {
   async function logout() {
     setBusy(true);
     await client.auth.signOut();
+    clearStaleAuthCookies();
     router.replace("/");
     router.refresh();
   }
