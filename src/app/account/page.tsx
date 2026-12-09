@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AccountForm } from "@/components/account-form";
 import { ProfileNameForm } from "@/components/profile-name-form";
+import { ProfileDetailsForm } from "@/components/profile-details-form";
 import { ProfilePhotoForm } from "@/components/profile-photo-form";
 import { LogoutButton } from "@/components/logout-button";
 import { SiteHeader } from "@/components/site-header";
@@ -147,6 +148,18 @@ export default async function AccountPage() {
               <h2>Profiel</h2>
               <p className="account-muted">Deze naam wordt getoond bij je verzoeken.</p>
               <ProfileNameForm userId={user.id} initialName={initialName} />
+            </section>
+
+            <section className="account-card">
+              <h2>Contactgegevens</h2>
+              <p className="account-muted">
+                Je telefoonnummer en woonplaats zijn niet openbaar. Na een match delen we je telefoonnummer met de andere partij.
+              </p>
+              <ProfileDetailsForm
+                userId={user.id}
+                initialPhone={phone}
+                initialWoonplaats={woonplaats}
+              />
             </section>
 
             <section className="account-card">
