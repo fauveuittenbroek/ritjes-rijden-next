@@ -61,13 +61,10 @@ function formatDate(value: string | null): string | null {
   return capitalize(date.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short", year: "numeric" }));
 }
 
-function formatDateTime(value: string | null): string | null {
+function formatScheduledDate(value: string | null): string | null {
   if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  const day = capitalize(date.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short", year: "numeric" }));
-  const time = date.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
-  return `${day} om ${time}`;
+  const dateValue = value.slice(0, 10);
+  return formatDate(dateValue);
 }
 
 function formatReward(reward: number | null): string {
@@ -154,16 +151,10 @@ export default async function RidePage({ params }: { params: Params }) {
                   <strong>{formatReward(ride.reward)}</strong>
                   <small>vergoeding</small>
                 </span>
-                {ride.numPeople != null && (
+                {ride.type === "personen" && ride.scheduledAt && (
                   <span className="detail-chip">
-                    <strong>{ride.numPeople}</strong>
-                    <small>personen</small>
-                  </span>
-                )}
-                {ride.type === "personen" && (
-                  <span className="detail-chip">
-                    <strong>{formatDateTime(ride.scheduledAt) ?? "Nog niet opgegeven"}</strong>
-                    <small>datum en tijd</small>
+                    <strong>{formatScheduledDate(ride.scheduledAt)}</strong>
+                    <small>datum</small>
                   </span>
                 )}
                 {ride.type === "goederen" && (
@@ -186,17 +177,11 @@ export default async function RidePage({ params }: { params: Params }) {
               <section className="detail-card">
                 <h2>Over deze aanvraag</h2>
                 <p className="detail-description">{ride.description || "Er is geen extra omschrijving toegevoegd."}</p>
-                <dl className="detail-facts">
-                  <div><dt>Vertrek</dt><dd>{ride.origin}</dd></div>
-                  <div><dt>Bestemming</dt><dd>{ride.destination}</dd></div>
-                  {ride.contactName && <div><dt>Geplaatst door</dt><dd>{ride.contactName}</dd></div>}
-                  {ride.type === "personen" && (
-                    <div><dt>Datum en tijd</dt><dd>{formatDateTime(ride.scheduledAt) ?? "Nog niet opgegeven."}</dd></div>
-                  )}
-                  {ride.type === "goederen" && (
-                    <div><dt>Deadline</dt><dd>{formatDate(ride.deadline) ?? "Nog niet opgegeven."}</dd></div>
-                  )}
-                </dl>
+                {ride.contactName && (
+                  <dl className="detail-facts">
+                    <div><dt>Geplaatst door</dt><dd>{ride.contactName}</dd></div>
+                  </dl>
+                )}
               </section>
 
               <section className="detail-card">

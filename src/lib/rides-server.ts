@@ -3,8 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import {
   AUTH_REQUEST_COLUMNS,
   AUTH_REQUEST_COLUMNS_BASIC,
+  AUTH_REQUEST_COLUMNS_LEGACY_BASIC,
   PUBLIC_REQUEST_COLUMNS,
   REQUEST_COLUMNS_WITHOUT_PHOTO,
+  LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO,
   Ride,
   rideFromRequest,
 } from "@/lib/rides";
@@ -12,9 +14,19 @@ import {
 type RideRow = Parameters<typeof rideFromRequest>[0];
 type DbClient = Awaited<ReturnType<typeof createClient>>;
 
-export function publicPhotoUrl(path: string): string {
+export function publicStorageUrl(bucket: string, path: string): string {
+  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+  if (!baseUrl) return "";
   const encoded = path.split("/").map(encodeURIComponent).join("/");
-  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/request-photos/${encoded}`;
+  return `${baseUrl}/storage/v1/object/public/${encodeURIComponent(bucket)}/${encoded}`;
+}
+
+export function publicPhotoUrl(path: string): string {
+  return publicStorageUrl("request-photos", path);
+}
+
+export function publicRouteMapUrl(path: string): string {
+  return publicStorageUrl("route-maps", path);
 }
 
 export function isStillVisible(ride: Ride): boolean {
@@ -53,23 +65,37 @@ export async function loadPublicRides(options?: {
         .limit(100);
     }
     if (primary.error) {
-      let fallback: { data: unknown; error: unknown };
-      if (ownership) {
-        fallback = await supabase
-          .from("requests")
-          .select(AUTH_REQUEST_COLUMNS_BASIC)
-          .in("status", ["open", "claimed"])
-          .order("created_at", { ascending: false })
-          .limit(100);
+      const fallback = ownership
+        ? await supabase
+            .from("requests")
+            .select(AUTH_REQUEST_COLUMNS_BASIC)
+            .in("status", ["open", "claimed"])
+            .order("created_at", { ascending: false })
+            .limit(100)
+        : await supabase
+            .from("requests")
+            .select(REQUEST_COLUMNS_WITHOUT_PHOTO)
+            .in("status", ["open", "claimed"])
+            .order("created_at", { ascending: false })
+            .limit(100);
+      if (fallback.error) {
+        const legacy = ownership
+          ? await supabase
+              .from("requests")
+              .select(AUTH_REQUEST_COLUMNS_LEGACY_BASIC)
+              .in("status", ["open", "claimed"])
+              .order("created_at", { ascending: false })
+              .limit(100)
+          : await supabase
+              .from("requests")
+              .select(LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO)
+              .in("status", ["open", "claimed"])
+              .order("created_at", { ascending: false })
+              .limit(100);
+        rows = legacy.data as RideRow[] | null;
       } else {
-        fallback = await supabase
-          .from("requests")
-          .select(REQUEST_COLUMNS_WITHOUT_PHOTO)
-          .in("status", ["open", "claimed"])
-          .order("created_at", { ascending: false })
-          .limit(100);
+        rows = fallback.data as RideRow[] | null;
       }
-      rows = fallback.data as RideRow[] | null;
     } else {
       rows = primary.data as RideRow[] | null;
     }
@@ -111,6 +137,11 @@ export const loadRide = cache(async (id: string): Promise<{ ride: Ride | null; i
       result = user
         ? await supabase.from("requests").select(AUTH_REQUEST_COLUMNS_BASIC).eq("id", id).maybeSingle()
         : await supabase.from("requests").select(REQUEST_COLUMNS_WITHOUT_PHOTO).eq("id", id).maybeSingle();
+      if (result.error) {
+        result = user
+          ? await supabase.from("requests").select(AUTH_REQUEST_COLUMNS_LEGACY_BASIC).eq("id", id).maybeSingle()
+          : await supabase.from("requests").select(LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO).eq("id", id).maybeSingle();
+      }
     }
     const data = result.data;
     if (!data) return { ride: null, isAuthed: Boolean(user) };

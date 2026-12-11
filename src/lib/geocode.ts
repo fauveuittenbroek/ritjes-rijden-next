@@ -27,6 +27,7 @@ export async function geocodePlace(place: string): Promise<Coordinates | null> {
     const response = await fetch(`https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?${params.toString()}`, {
       headers: { Accept: "application/json" },
       next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) return null;
     const data = (await response.json()) as PdokResponse;

@@ -4,14 +4,16 @@ import Link from "next/link";
 import { requireSiteAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { matchesLocation } from "@/lib/rides";
-import { RideThumb } from "@/components/ride-thumb";
 import { isStillVisible, loadPublicRides } from "@/lib/rides-server";
+import { FeedRideCard } from "@/components/feed-ride-card";
 
 export const metadata: Metadata = { title: "Overzicht · Ritjes.com" };
 
-type FeedFilter = "all" | "placed" | "accepted";
+type FeedFilter = "all" | "spullen" | "personen" | "placed" | "accepted";
 
 type SearchParams = Promise<{
+  from?: string | string[];
+  to?: string | string[];
   q?: string | string[];
   confirmed?: string | string[];
   filter?: string | string[];
@@ -21,9 +23,14 @@ function first(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
-function feedHref(filter: FeedFilter, query: string): string {
+function normalize(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function feedHref(filter: FeedFilter, from: string, to: string): string {
   const params = new URLSearchParams();
-  if (query) params.set("q", query);
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
   if (filter !== "all") params.set("filter", filter);
   const value = params.toString();
   return value ? `/feed?${value}` : "/feed";
@@ -33,14 +40,18 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
   const access = await requireSiteAccess("/feed");
   const supabase = await createClient();
   const params = await searchParams;
+  const from = first(params.from).trim();
+  const to = first(params.to).trim();
   const query = first(params.q).trim();
   const confirmed = first(params.confirmed) === "1";
   const rawFilter = first(params.filter);
-  const filter: FeedFilter = rawFilter === "placed" || rawFilter === "accepted" ? rawFilter : "all";
+  const filter: FeedFilter =
+    rawFilter === "spullen" || rawFilter === "personen" || rawFilter === "placed" || rawFilter === "accepted"
+      ? rawFilter
+      : "all";
 
   const allRides = (await loadPublicRides({ supabase, userId: access.userId, includeOwnership: true }))
     .filter(isStillVisible)
-    .filter((ride) => matchesLocation(ride, query))
     .sort((a, b) => {
       const statusOrder = Number(a.status !== "open") - Number(b.status !== "open");
       if (statusOrder !== 0) return statusOrder;
@@ -49,74 +60,99 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
 
   const placedCount = allRides.filter((ride) => ride.createdBy === access.userId).length;
   const acceptedCount = allRides.filter((ride) => ride.claimedBy === access.userId).length;
+  const goodsCount = allRides.filter((ride) => ride.type === "goederen").length;
+  const peopleCount = allRides.filter((ride) => ride.type === "personen").length;
+
   const rides = allRides.filter((ride) => {
+    if (from && !normalize(ride.origin).includes(normalize(from))) return false;
+    if (to && !normalize(ride.destination).includes(normalize(to))) return false;
+    if (!from && !to && query && !matchesLocation(ride, query)) return false;
+    if (filter === "spullen") return ride.type === "goederen";
+    if (filter === "personen") return ride.type === "personen";
     if (filter === "placed") return ride.createdBy === access.userId;
     if (filter === "accepted") return ride.claimedBy === access.userId;
     return true;
   });
 
+  const filters: Array<{ key: FeedFilter; label: string; count: number }> = [
+    { key: "all", label: "Alle ritjes", count: allRides.length },
+    { key: "spullen", label: "Spullen", count: goodsCount },
+    { key: "personen", label: "Personen", count: peopleCount },
+    { key: "placed", label: "Mijn plaatsingen", count: placedCount },
+  ];
+  if (filter === "accepted") {
+    filters.push({ key: "accepted", label: "Mijn ritten", count: acceptedCount });
+  }
+
   return (
-    <main>
-      <header className="rides-head">
-        <h1>
-          <Link href="/" className="rides-brand">
-            <Image src="/Ritjes_logo.jpeg" alt="Ritjes.com" width={240} height={160} className="rides-logo" priority />
-            Overzicht
+    <main className="ride-preview-page feed-page">
+      <header className="ride-preview-feedhead">
+        <h1 className="ride-preview-feed-title">
+          <Link href="/" aria-label="Ritjes.com">
+            <Image src="/Ritjes_logo.jpeg" alt="" width={220} height={140} priority />
+            <span>Overzicht</span>
           </Link>
         </h1>
-        <nav className="ride-actions">
-          <Link href="/requests/new" className="button-primary">Nieuw verzoek</Link>
-          <Link href="/account" className="button-secondary">Account</Link>
+        <nav className="ride-preview-feed-actions" aria-label="Feed-acties">
+          <Link href="/requests/new" className="ride-preview-primary">Nieuw verzoek</Link>
+          <Link href="/account" className="ride-preview-account">Account</Link>
         </nav>
       </header>
+
       {confirmed && <p className="rides-note" role="status">Je e-mailadres is bevestigd. Je bent nu ingelogd op dit apparaat.</p>}
 
-      <nav className="feed-filters" aria-label="Filter ritjes">
-        <Link href={feedHref("all", query)} className={filter === "all" ? "active" : ""}>
-          Alle ritjes <span>{allRides.length}</span>
-        </Link>
-        <Link href={feedHref("placed", query)} className={filter === "placed" ? "active" : ""}>
-          Mijn plaatsingen <span>{placedCount}</span>
-        </Link>
-        <Link href={feedHref("accepted", query)} className={filter === "accepted" ? "active" : ""}>
-          Mijn ritten <span>{acceptedCount}</span>
-        </Link>
-      </nav>
-
-      <form className="rides-search" action="/feed" method="get" role="search">
-        <input type="search" name="q" defaultValue={query} placeholder="Zoek op vertrek- of aankomstlocatie" aria-label="Zoek op locatie" />
-        {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
-        <button type="submit">Zoek</button>
-      </form>
-
-      {rides.length ? (
-        <div className="rides-grid">
-          {rides.map((ride) => {
-            const isPlaced = ride.createdBy === access.userId;
-            const isAccepted = ride.claimedBy === access.userId;
-            return (
-              <Link key={ride.id} href={`/rides/${ride.id}`} className="ride-card">
-                <span className="ride-badges">
-                  {isPlaced && <span className="ride-owned-badge">Jouw ritje</span>}
-                  {isAccepted && <span className="ride-owned-badge ride-owned-ride">Door jou geaccepteerd</span>}
-                  {ride.status !== "open" && <span className="ride-status ride-status-claimed">Geaccepteerd</span>}
-                </span>
-                <RideThumb icon={ride.icon} image={ride.image} title={ride.title} />
-                <span className="ride-route">{ride.origin} → {ride.destination}</span>
-                <span className="ride-item">{ride.title}</span>
+      <section className="ride-preview-results" id="ritjes">
+        <div className="ride-preview-feed-toolbar">
+          <div className="ride-preview-filters" aria-label="Filter ritjes">
+            {filters.map((item) => (
+              <Link
+                key={item.key}
+                href={feedHref(item.key, from, to)}
+                className={filter === item.key ? "active" : ""}
+              >
+                {item.label} <span>{item.count}</span>
               </Link>
-            );
-          })}
+            ))}
+          </div>
+
+          <form className="ride-preview-feed-search" action="/feed" method="get" role="search">
+            {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
+            <label>
+              <span>Vertrek</span>
+              <input type="text" name="from" defaultValue={from} placeholder="Bijv. Baambrugge" aria-label="Vertrek" />
+            </label>
+            <span className="ride-preview-feed-search-arrow" aria-hidden="true">→</span>
+            <label>
+              <span>Aankomst</span>
+              <input type="text" name="to" defaultValue={to} placeholder="Bijv. Utrecht" aria-label="Aankomst" />
+            </label>
+            <button type="submit">Zoek</button>
+          </form>
         </div>
-      ) : (
-        <p className="ride-empty">
-          {filter === "placed"
-            ? "Je hebt nog geen ritjes geplaatst."
-            : filter === "accepted"
-              ? "Je hebt nog geen ritjes geaccepteerd."
-              : `Geen ritjes gevonden${query ? ` voor “${query}”` : ""}.`}
-        </p>
-      )}
+
+        <div className="ride-preview-feed-meta">
+          <span>{rides.length} {rides.length === 1 ? "ritje" : "ritjes"} gevonden</span>
+          <span className="ride-preview-sort">Nieuwste eerst</span>
+        </div>
+
+        {rides.length ? (
+          <div className="ride-preview-grid">
+            {rides.map((ride) => (
+              <FeedRideCard key={ride.id} ride={ride} userId={access.userId} />
+            ))}
+          </div>
+        ) : (
+          <p className="ride-empty">
+            {from || to
+              ? `Geen ritjes gevonden van ${from || "elke locatie"} naar ${to || "elke locatie"}.`
+              : filter === "placed"
+                ? "Je hebt nog geen ritjes geplaatst."
+                : filter === "accepted"
+                  ? "Je hebt nog geen ritjes geaccepteerd."
+                  : "Er zijn nog geen ritjes gevonden."}
+          </p>
+        )}
+      </section>
     </main>
   );
 }

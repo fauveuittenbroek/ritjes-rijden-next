@@ -21,11 +21,9 @@ function parseReward(value: string): number | null {
 const MAX_PHOTO_EDGE = 1600;
 const PHOTO_QUALITY = 0.8;
 
-function parseScheduledAt(dateValue: string, timeValue: string): { scheduledAt: string | null; error: string | null } {
+function parseScheduledAt(dateValue: string): { scheduledAt: string | null; error: string | null } {
   const date = dateValue.trim();
-  const time = timeValue.trim();
-  if (!date && !time) return { scheduledAt: null, error: null };
-  if (!date || !time) return { scheduledAt: null, error: "Vul zowel datum als tijd in, of laat beide leeg." };
+  if (!date) return { scheduledAt: null, error: null };
 
   const isoDate = date.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   const dutchDate = date.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
@@ -36,31 +34,23 @@ function parseScheduledAt(dateValue: string, timeValue: string): { scheduledAt: 
     return { scheduledAt: null, error: "Vul een geldige datum in als dd-mm-jjjj." };
   }
 
-  const timeParts = time.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
-  if (!timeParts) return { scheduledAt: null, error: "Vul een geldige tijd in als uu:mm." };
-
-  const hours = Number(timeParts[1]);
-  const minutes = Number(timeParts[2]);
-  const scheduled = new Date(year, month - 1, day, hours, minutes);
+  const scheduled = new Date(year, month - 1, day, 12, 0, 0);
   if (
     scheduled.getFullYear() !== year || scheduled.getMonth() !== month - 1 ||
-    scheduled.getDate() !== day || scheduled.getHours() !== hours || scheduled.getMinutes() !== minutes
+    scheduled.getDate() !== day
   ) {
-    return { scheduledAt: null, error: "Vul een geldige datum en tijd in." };
+    return { scheduledAt: null, error: "Vul een geldige datum in." };
   }
 
   return { scheduledAt: scheduled.toISOString(), error: null };
 }
 
-function formatScheduledDate(value: string | null): { date: string; time: string } {
-  if (!value) return { date: "", time: "" };
+function formatScheduledDate(value: string | null): string {
+  if (!value) return "";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return { date: "", time: "" };
+  if (Number.isNaN(date.getTime())) return "";
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return {
-    date: localDate.toISOString().slice(0, 10).split("-").reverse().join("-"),
-    time: localDate.toISOString().slice(11, 16),
-  };
+  return localDate.toISOString().slice(0, 10).split("-").reverse().join("-");
 }
 
 function toDateInputValue(value: string | null): string {
@@ -109,8 +99,7 @@ export function RequestForm({
   const [photo, setPhoto] = useState<File | null>(null);
   const [note, setNote] = useState(initial?.note ?? "");
   const [deadline, setDeadline] = useState(toDateInputValue(initial?.deadline ?? null));
-  const [rideDate, setRideDate] = useState(scheduledInitial.date);
-  const [rideTime, setRideTime] = useState(scheduledInitial.time);
+  const [rideDate, setRideDate] = useState(scheduledInitial);
   const datePickerRef = useRef<HTMLInputElement>(null);
   const [origin, setOrigin] = useState(initial?.vertrekplaats ?? "");
   const [destination, setDestination] = useState(initial?.bestemming ?? "");
@@ -181,7 +170,7 @@ export function RequestForm({
     }
 
     const schedule = type === "personen"
-      ? parseScheduledAt(rideDate, rideTime)
+      ? parseScheduledAt(rideDate)
       : { scheduledAt: null, error: null };
     if (schedule.error) {
       setError(schedule.error);
@@ -254,6 +243,7 @@ export function RequestForm({
           setBusy(false);
           return;
         }
+        await fetch(`/api/requests/${requestId}/route-map`, { method: "POST" }).catch(() => undefined);
         router.push(`/rides/${requestId}`);
         return;
       }
@@ -270,6 +260,7 @@ export function RequestForm({
       }
 
       const created = data as { id: string };
+      await fetch(`/api/requests/${created.id}/route-map`, { method: "POST" }).catch(() => undefined);
       router.push(`/rides/${created.id}`);
     } catch {
       setError("Het verzoek plaatsen is mislukt. Probeer het opnieuw.");
@@ -321,7 +312,7 @@ export function RequestForm({
           <span className="form-step">2</span>
           <div>
             <h2>{type === "goederen" ? "Je spullen" : "Je rit"}</h2>
-            <p>{type === "goederen" ? "Vertel wat er mee moet." : "Met hoeveel personen en wanneer?"}</p>
+            <p>{type === "goederen" ? "Vertel wat er mee moet." : "Met hoeveel personen en op welke datum?"}</p>
           </div>
         </div>
         {type === "goederen" ? (
@@ -368,58 +359,48 @@ export function RequestForm({
               required
             />
 
-            <label htmlFor="request-ride-date">Wanneer?</label>
-            <div className="datetime-row">
-              <div className="date-input-wrap">
-                <input
-                  id="request-ride-date"
-                  type="text"
-                  inputMode="numeric"
-                  aria-label="Datum (dd-mm-jjjj)"
-                  placeholder="dd-mm-jjjj"
-                  autoComplete="off"
-                  value={rideDate}
-                  onChange={(event) => setRideDate(event.target.value)}
-                />
-                <button
-                  type="button"
-                  className="calendar-button"
-                  aria-label="Kies een datum uit de kalender"
-                  onClick={() => {
-                    const picker = datePickerRef.current;
-                    if (!picker) return;
-                    if (typeof picker.showPicker === "function") picker.showPicker();
-                    else picker.click();
-                  }}
-                >
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3" y="5" width="18" height="16" rx="2" />
-                    <path d="M16 3v4M8 3v4M3 11h18" />
-                  </svg>
-                </button>
-                <input
-                  ref={datePickerRef}
-                  type="date"
-                  className="calendar-input"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  value={/^\d{2}-\d{2}-\d{4}$/.test(rideDate) ? rideDate.split("-").reverse().join("-") : ""}
-                  onChange={(event) => {
-                    const [year, month, day] = event.target.value.split("-");
-                    if (year && month && day) setRideDate(`${day}-${month}-${year}`);
-                  }}
-                />
-              </div>
+            <label htmlFor="request-ride-date">Datum (optioneel)</label>
+            <div className="date-input-wrap">
               <input
+                id="request-ride-date"
                 type="text"
                 inputMode="numeric"
-                aria-label="Tijd (uu:mm)"
-                placeholder="uu:mm"
+                aria-label="Datum (dd-mm-jjjj)"
+                placeholder="dd-mm-jjjj"
                 autoComplete="off"
-                value={rideTime}
-                onChange={(event) => setRideTime(event.target.value)}
+                value={rideDate}
+                onChange={(event) => setRideDate(event.target.value)}
+              />
+              <button
+                type="button"
+                className="calendar-button"
+                aria-label="Kies een datum uit de kalender"
+                onClick={() => {
+                  const picker = datePickerRef.current;
+                  if (!picker) return;
+                  if (typeof picker.showPicker === "function") picker.showPicker();
+                  else picker.click();
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="16" rx="2" />
+                  <path d="M16 3v4M8 3v4M3 11h18" />
+                </svg>
+              </button>
+              <input
+                ref={datePickerRef}
+                type="date"
+                className="calendar-input"
+                tabIndex={-1}
+                aria-hidden="true"
+                value={/^\d{2}-\d{2}-\d{4}$/.test(rideDate) ? rideDate.split("-").reverse().join("-") : ""}
+                onChange={(event) => {
+                  const [year, month, day] = event.target.value.split("-");
+                  if (year && month && day) setRideDate(`${day}-${month}-${year}`);
+                }}
               />
             </div>
+            <p className="request-date-hint">Een tijdstip spreek je onderling af.</p>
 
             <label htmlFor="request-note">Extra opmerking / gegevens</label>
             <textarea

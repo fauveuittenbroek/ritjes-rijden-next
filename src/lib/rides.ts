@@ -13,6 +13,7 @@ export type Ride = {
   icon: string;
   image?: string;
   photoPath?: string | null;
+  routeMapPath?: string | null;
   origin: string;
   destination: string;
   description: string | null;
@@ -34,14 +35,18 @@ export type Ride = {
   destinationPoint?: [number, number];
 };
 
-export const REQUEST_COLUMNS_WITHOUT_PHOTO =
+export const LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO =
   "id,type,item_description,num_people,note,contact_name,vertrekplaats,bestemming,reward,scheduled_at,deadline_date,status,created_at";
+
+export const REQUEST_COLUMNS_WITHOUT_PHOTO = `${LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO},route_map_path`;
 
 export const PUBLIC_REQUEST_COLUMNS = `${REQUEST_COLUMNS_WITHOUT_PHOTO},photo_path` as const;
 
 export const AUTH_REQUEST_COLUMNS = `${PUBLIC_REQUEST_COLUMNS},created_by,claimed_by` as const;
 
 export const AUTH_REQUEST_COLUMNS_BASIC = `${REQUEST_COLUMNS_WITHOUT_PHOTO},created_by,claimed_by` as const;
+
+export const AUTH_REQUEST_COLUMNS_LEGACY_BASIC = `${LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO},created_by,claimed_by` as const;
 
 export const SEEDED_RIDE_ICONS: Record<string, string> = {
   "3f1b9c4e-8a21-4c7d-9e11-6a1d2b3c4f01": "🛏️",
@@ -60,6 +65,7 @@ type RequestRow = {
   note: string | null;
   contact_name: string | null;
   photo_path?: string | null;
+  route_map_path?: string | null;
   created_by?: string | null;
   claimed_by?: string | null;
   vertrekplaats: string;
@@ -83,6 +89,7 @@ export function rideFromRequest(row: RequestRow): Ride {
     contactName: row.contact_name,
     itemDescription: row.item_description,
     photoPath: row.photo_path ?? null,
+    routeMapPath: row.route_map_path ?? null,
     numPeople: row.num_people,
     pickupAddress: null,
     deliveryAddress: null,

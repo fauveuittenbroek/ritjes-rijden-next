@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
+import { RouteMapBackfillButton } from "@/components/route-map-backfill-button";
 
 export const metadata: Metadata = { title: "Beheerhistorie · Ritjes.com" };
 
@@ -42,6 +43,7 @@ export default async function AdminPage() {
         <Link href="/feed">Terug naar overzicht</Link>
         <p><Link href="/admin/uitnodigingen">Uitnodigingslinks bekijken</Link></p>
         <h1>Beheerhistorie</h1>
+        <RouteMapBackfillButton />
         {events?.length ? (
           <table className="admin-table">
             <thead>
