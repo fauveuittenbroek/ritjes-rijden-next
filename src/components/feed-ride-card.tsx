@@ -36,7 +36,11 @@ export function FeedRideCard({ ride, userId }: { ride: Ride; userId: string }) {
   const mapIsCurrent = routeMapMatchesPlaces(ride.routeMapPath, ride.origin, ride.destination);
 
   return (
-    <Link className="ride-preview-card" href={`/rides/${ride.id}`} aria-label={`${kind}: ${ride.title}, van ${ride.origin} naar ${ride.destination}`}>
+    <Link
+      className={`ride-preview-card${ride.isUrgent ? " ride-preview-card-urgent" : ""}`}
+      href={`/rides/${ride.id}`}
+      aria-label={`${kind}: ${ride.title}, van ${ride.origin} naar ${ride.destination}`}
+    >
       <div className="ride-preview-card-image">
         <FeedRouteMap
           imageUrl={mapIsCurrent && ride.routeMapPath ? publicRouteMapUrl(ride.routeMapPath) : null}
@@ -44,6 +48,7 @@ export function FeedRideCard({ ride, userId }: { ride: Ride; userId: string }) {
           to={ride.destination}
           variant={variant}
         />
+        {ride.isUrgent && <span className="ride-preview-urgent">Spoed</span>}
       </div>
       <div className="ride-preview-card-body">
         <div className="feed-ride-flags">

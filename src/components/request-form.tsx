@@ -109,6 +109,7 @@ export function RequestForm({
   const [deliveryValid, setDeliveryValid] = useState(Boolean(initial?.afleveradres));
   const [by, setBy] = useState(initial?.contactName ?? "");
   const [price, setPrice] = useState(initial?.reward != null ? String(initial.reward) : "");
+  const [urgent, setUrgent] = useState(Boolean(initial?.isUrgent));
   const [busy, setBusy] = useState(false);
   const [profileNameLoading, setProfileNameLoading] = useState(true);
   const [error, setError] = useState("");
@@ -232,6 +233,7 @@ export function RequestForm({
         scheduled_at: type === "personen" ? scheduledAt : null,
         deadline_date: type === "goederen" ? deadline || null : null,
         photo_path: photoPath,
+        is_urgent: urgent,
       };
 
       if (isEditing) {
@@ -495,6 +497,19 @@ export function RequestForm({
             ? `Totaalbedrag voor de hele rit: € ${parseReward(price)!.toFixed(2).replace(".", ",")}`
             : "Totaalbedrag voor de hele rit. Je kunt een komma of punt gebruiken."}
         </p>
+
+        <label className="request-urgent-toggle" htmlFor="request-urgent">
+          <input
+            id="request-urgent"
+            type="checkbox"
+            checked={urgent}
+            onChange={(event) => setUrgent(event.target.checked)}
+          />
+          <span>
+            <strong>Spoed</strong>
+            <small>Alleen als het echt binnen 24 uur moet. Spoedverzoeken staan bovenaan de feed.</small>
+          </span>
+        </label>
       </div>
 
       <p className="request-groups">Je verzoek wordt openbaar geplaatst en is direct zichtbaar op de overzichtspagina.</p>

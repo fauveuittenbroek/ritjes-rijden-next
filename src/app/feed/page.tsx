@@ -53,6 +53,8 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
   const allRides = (await loadPublicRides({ supabase, userId: access.userId, includeOwnership: true }))
     .filter(isStillVisible)
     .sort((a, b) => {
+      const urgentOrder = Number(Boolean(b.isUrgent)) - Number(Boolean(a.isUrgent));
+      if (urgentOrder !== 0) return urgentOrder;
       const statusOrder = Number(a.status !== "open") - Number(b.status !== "open");
       if (statusOrder !== 0) return statusOrder;
       return b.createdAt.localeCompare(a.createdAt);
@@ -131,7 +133,10 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
         </div>
 
         <div className="ride-preview-feed-meta">
-          <span>{rides.length} {rides.length === 1 ? "ritje" : "ritjes"} gevonden</span>
+          <span>
+            {rides.length} {rides.length === 1 ? "ritje" : "ritjes"} gevonden
+            {rides.some((ride) => ride.isUrgent) ? <em> · spoedverzoeken staan bovenaan</em> : null}
+          </span>
           <span className="ride-preview-sort">Nieuwste eerst</span>
         </div>
 

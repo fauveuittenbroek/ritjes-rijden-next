@@ -17,7 +17,7 @@ export default async function NewRequestPage() {
           <div>
             <span className="request-eyebrow">Nieuw verzoek</span>
             <h1>Wat wil je laten vervoeren?</h1>
-            <p>Plaats je verzoek in een paar stappen. Daarna kunnen anderen reageren of een tegenvoorstel doen.</p>
+            <p>Plaats je verzoek in een paar stappen. Daarna kunnen anderen reageren of je verzoek accepteren.</p>
           </div>
           <Link href="/feed" className="button-secondary">← Alle ritjes</Link>
         </div>
@@ -29,13 +29,9 @@ export default async function NewRequestPage() {
               <ol className="request-steps">
                 <li>Kies of je spullen of personen wilt vervoeren.</li>
                 <li>Vul de route en eventuele exacte adressen in.</li>
-                <li>Bepaal je vergoeding en plaats het verzoek.</li>
-                <li>Reageer op een acceptatie of tegenvoorstel.</li>
+                <li>Bepaal je vergoeding en of je oproep spoed heeft.</li>
+                <li>Wacht tot iemand je verzoek accepteert.</li>
               </ol>
-            </section>
-            <section className="request-tip">
-              <strong>Tip</strong>
-              <p>Hoe duidelijker je omschrijving en route, hoe sneller iemand reageert.</p>
             </section>
             <section className="request-tip request-tip-soft">
               <strong>Privacy</strong>

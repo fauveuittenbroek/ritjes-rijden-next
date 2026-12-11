@@ -2,12 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { MapPoint, Ride } from "@/lib/rides";
 import { createClient } from "@/lib/supabase/server";
-import { loadRide, publicPhotoUrl } from "@/lib/rides-server";
-import { geocodePlace } from "@/lib/geocode";
-import { distanceBetween } from "@/lib/distance";
+import { loadRide, publicPhotoUrl, publicRouteMapUrl } from "@/lib/rides-server";
+import { routeMapMatchesPlaces } from "@/lib/route-map-key";
 import { redirectBlockedSignedInUser } from "@/lib/access";
 import { AcceptRideButton } from "@/components/accept-ride-button";
 import { InlinePriceForm } from "@/components/inline-price-form";
@@ -19,7 +16,7 @@ import { Stars } from "@/components/stars";
 import { loadRideCompletion, loadRideReviews } from "@/lib/reviews";
 import { loadHandshakeStatus } from "@/lib/handshakes";
 import { ReleaseRideButton } from "@/components/release-ride-button";
-import { LiveMapLoader } from "@/components/live-map-loader";
+import { FeedRouteMap } from "@/components/feed-route-map";
 import { RideThumb } from "@/components/ride-thumb";
 import { SiteHeader } from "@/components/site-header";
 
@@ -71,37 +68,6 @@ function formatReward(reward: number | null): string {
   return reward == null ? "Nog niet opgegeven." : `€ ${reward.toFixed(2).replace(".", ",")}`;
 }
 
-async function mapPointsForRide(ride: Ride): Promise<MapPoint[]> {
-  const [originPoint, destinationPoint] = await Promise.all([
-    ride.originPoint ?? geocodePlace(ride.origin),
-    ride.destinationPoint ?? geocodePlace(ride.destination),
-  ]);
-  const points: MapPoint[] = [];
-  if (originPoint) points.push({ role: "origin", label: `Vertrek: ${ride.origin}`, position: originPoint });
-  if (destinationPoint) points.push({ role: "destination", label: `Bestemming: ${ride.destination}`, position: destinationPoint });
-  return points;
-}
-
-async function RideMapSection({ ride }: { ride: Ride }) {
-  const mapPoints = await mapPointsForRide(ride);
-  const distance = mapPoints.length === 2 ? await distanceBetween(mapPoints[0].position, mapPoints[1].position) : null;
-  return (
-    <section className="ride-map">
-      <h2>Rit live volgen</h2>
-      {distance && (
-        <p className="ride-distance">
-          Afstand: ca. {Math.round(distance.km)} km{distance.mode === "straight" ? " (hemelsbreed)" : " over de weg"}
-        </p>
-      )}
-      {mapPoints.length ? (
-        <LiveMapLoader points={mapPoints} />
-      ) : (
-        <p>De locatie van dit ritje kon niet worden bepaald.</p>
-      )}
-    </section>
-  );
-}
-
 export default async function RidePage({ params }: { params: Params }) {
   const { id } = await params;
   await redirectBlockedSignedInUser();
@@ -124,94 +90,143 @@ export default async function RidePage({ params }: { params: Params }) {
   const shareText = `Wil iemand ${ride.title} meenemen van ${ride.origin} naar ${ride.destination}? Bekijk op ritjes: ${protocol}://${host}/rides/${ride.id}?v=${Date.now()}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
   const statusText = ride.status === "open" ? "Open" : completion ? "Afgerond" : "Geaccepteerd";
-  const statusClass = ride.status === "open" ? "is-open" : completion ? "is-completed" : "is-claimed";
   const typeLabel = ride.type === "goederen" ? "Spullen" : "Personen";
+  const mapIsCurrent = routeMapMatchesPlaces(ride.routeMapPath, ride.origin, ride.destination);
 
   return (
     <>
       <SiteHeader />
-      <main className="ride-detail">
-        <Link href="/feed" className="detail-back">← Alle ritjes</Link>
+      <main className="ride-detail rdp-page">
+        <Link href="/feed" className="rdp-back">← Alle ritjes</Link>
         <article>
-          <header className="detail-hero">
-            <RideThumb icon={ride.icon} image={ride.image} title={ride.title} large priority />
-            <div className="detail-hero-body">
-              <div className="detail-badges">
-                <span className={`detail-status ${statusClass}`}>{statusText}</span>
-                <span className="detail-type">{typeLabel}</span>
+          <section className="rdp-hero">
+            <div className="rdp-map">
+              <FeedRouteMap
+                imageUrl={mapIsCurrent && ride.routeMapPath ? publicRouteMapUrl(ride.routeMapPath) : null}
+                from={ride.origin}
+                to={ride.destination}
+                variant={ride.type === "personen" ? "second" : "first"}
+              />
+            </div>
+            <div className="rdp-summary">
+              <div className="rdp-badges">
+                <span className="rdp-status">{statusText}</span>
+                {ride.isUrgent && <span className="rdp-badge-urgent">Spoed</span>}
+                <span className="rdp-type">{typeLabel}</span>
               </div>
-              <p className="detail-route">
-                <span>{ride.origin}</span>
-                <span aria-hidden="true">→</span>
-                <span>{ride.destination}</span>
+              <h1>
+                {ride.origin} <span aria-hidden="true">→</span> {ride.destination}
+              </h1>
+              <p className="rdp-subtitle">
+                {ride.type === "personen" && ride.numPeople
+                  ? `Rit voor ${ride.numPeople} ${ride.numPeople === 1 ? "persoon" : "personen"}`
+                  : typeLabel}
+                {" · "}
+                {ride.type === "personen"
+                  ? ride.scheduledAt
+                    ? formatScheduledDate(ride.scheduledAt)
+                    : "Datum flexibel"
+                  : ride.deadline
+                    ? `Voor ${formatDate(ride.deadline)}`
+                    : "Datum flexibel"}
               </p>
-              <h1>{ride.title}</h1>
-              <div className="detail-chips">
-                <span className="detail-chip">
-                  <strong>{formatReward(ride.reward)}</strong>
-                  <small>vergoeding</small>
-                </span>
-                {ride.type === "personen" && ride.scheduledAt && (
-                  <span className="detail-chip">
-                    <strong>{formatScheduledDate(ride.scheduledAt)}</strong>
-                    <small>datum</small>
-                  </span>
-                )}
-                {ride.type === "goederen" && (
-                  <span className="detail-chip">
-                    <strong>{formatDate(ride.deadline) ?? "Geen deadline"}</strong>
-                    <small>deadline</small>
-                  </span>
-                )}
+              <p className="rdp-intro">
+                {ride.description || "Er is geen extra omschrijving toegevoegd."}
+              </p>
+              <div className="rdp-price">
+                <span>Vergoeding</span>
+                <strong>{formatReward(ride.reward)}</strong>
               </div>
-              <div className="ride-actions">
-                <a className="whatsapp-share" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+              <div className="rdp-actions">
+                <a className="rdp-share" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
                   Deel via WhatsApp
                 </a>
-              </div>
-            </div>
-          </header>
-
-          <div className="detail-layout">
-            <div className="detail-main">
-              <section className="detail-card">
-                <h2>Over deze aanvraag</h2>
-                <p className="detail-description">{ride.description || "Er is geen extra omschrijving toegevoegd."}</p>
-                {ride.contactName && (
-                  <dl className="detail-facts">
-                    <div><dt>Geplaatst door</dt><dd>{ride.contactName}</dd></div>
-                  </dl>
+                {ride.isCreator && ride.status === "open" && (
+                  <a className="rdp-secondary" href="#bewerk">Bewerk</a>
                 )}
+              </div>
+              {ride.isCreator && (
+                <p className="rdp-owner-note">Dit is je eigen verzoek; je kunt het niet zelf accepteren.</p>
+              )}
+            </div>
+          </section>
+
+          <div className="rdp-columns">
+            <div className="rdp-main">
+              <section className="rdp-card">
+                <span className="rdp-eyebrow">Over deze aanvraag</span>
+                <h2>{ride.title}</h2>
+                <p>{ride.description || "Er is geen extra omschrijving toegevoegd."}</p>
+                <div className="rdp-facts">
+                  {ride.type === "personen" && ride.numPeople != null && (
+                    <div><span>Aantal personen</span><strong>{ride.numPeople}</strong></div>
+                  )}
+                  <div>
+                    <span>{ride.type === "personen" ? "Datum" : "Deadline"}</span>
+                    <strong>
+                      {ride.type === "personen"
+                        ? formatScheduledDate(ride.scheduledAt) ?? "Flexibel"
+                        : formatDate(ride.deadline) ?? "Geen deadline"}
+                    </strong>
+                  </div>
+                  {ride.contactName && <div><span>Geplaatst door</span><strong>{ride.contactName}</strong></div>}
+                </div>
               </section>
 
-              <section className="detail-card">
-                <h2>Exacte adressen</h2>
+              {ride.image && (
+                <section className="rdp-card">
+                  <span className="rdp-eyebrow">Foto</span>
+                  <h2>Meegenomen foto</h2>
+                  <RideThumb
+                    icon={ride.icon}
+                    image={ride.image}
+                    title={ride.title}
+                    className="detail-photo-large"
+                    large
+                  />
+                </section>
+              )}
+
+              <section className="rdp-card">
+                <div className="rdp-card-heading">
+                  <div>
+                    <span className="rdp-eyebrow">Privé</span>
+                    <h2>Exacte adressen</h2>
+                  </div>
+                  <span className="rdp-lock">Alleen zichtbaar voor jou en de rijder</span>
+                </div>
                 {ride.isCreator || ride.isClaimer ? (
-                  <dl className="detail-facts">
-                    <div><dt>Ophalen</dt><dd>{ride.pickupAddress || "Nog niet opgegeven."}</dd></div>
-                    <div><dt>Afleveren</dt><dd>{ride.deliveryAddress || "Nog niet opgegeven."}</dd></div>
-                  </dl>
+                  <div className="rdp-addresses">
+                    <div>
+                      <span className="rdp-address-letter">A</span>
+                      <div><small>Ophalen</small><strong>{ride.pickupAddress || "Nog niet opgegeven."}</strong></div>
+                    </div>
+                    <div>
+                      <span className="rdp-address-letter rdp-address-letter-b">B</span>
+                      <div><small>Afleveren</small><strong>{ride.deliveryAddress || "Nog niet opgegeven."}</strong></div>
+                    </div>
+                  </div>
                 ) : (
                   <p className="detail-note">Deze adressen zijn alleen zichtbaar voor de plaatser en de geaccepteerde rijder.</p>
                 )}
               </section>
 
-              <Suspense
-                fallback={
-                  <section className="detail-card ride-map">
-                    <h2>Rit live volgen</h2>
-                    <p>Kaart laden…</p>
-                  </section>
-                }
-              >
-                <RideMapSection ride={ride} />
-              </Suspense>
+              <section className="rdp-card rdp-steps">
+                <span className="rdp-eyebrow">Zo werkt het</span>
+                <h2>Van ophalen tot beoordeling</h2>
+                <ol>
+                  <li><span>1</span><div><strong>Accepteer of reageer</strong><p>De rijder neemt contact op via de matchmail.</p></div></li>
+                  <li><span>2</span><div><strong>Bevestig het ophalen</strong><p>De plaatser toont de code, de rijder voert hem in.</p></div></li>
+                  <li><span>3</span><div><strong>Bevestig het afleveren</strong><p>De rijder toont de code, de ontvanger bevestigt.</p></div></li>
+                  <li><span>4</span><div><strong>Beoordeel elkaar</strong><p>Na de rit kunnen beide partijen een review achterlaten.</p></div></li>
+                </ol>
+              </section>
             </div>
 
-            <aside className="detail-side">
-              <section className="detail-card detail-action-card">
-                <span className="detail-price-label">Vergoeding</span>
-                <strong className="detail-price">{formatReward(ride.reward)}</strong>
+            <aside className="rdp-side">
+              <section className="rdp-card rdp-side-action" id="bewerk">
+                <span className="rdp-eyebrow">Vergoeding</span>
+                <strong className="rdp-side-price">{formatReward(ride.reward)}</strong>
                 <div className="ride-accept">
                   {!isAuthed ? (
                     <>
@@ -253,6 +268,7 @@ export default async function RidePage({ params }: { params: Params }) {
                             deadline: ride.deadline,
                             contactName: ride.contactName ?? null,
                             photoPath: ride.photoPath ?? null,
+                            isUrgent: ride.isUrgent ?? false,
                           }}
                         />
                       </details>
@@ -265,7 +281,8 @@ export default async function RidePage({ params }: { params: Params }) {
               </section>
 
               {ride.status === "claimed" && isAuthed && (ride.isCreator || ride.isClaimer) && !completion && (
-                <section className="detail-card">
+                <section className="rdp-card">
+                  <span className="rdp-eyebrow">Afhandeling</span>
                   <h2>Ophalen en afleveren</h2>
                   <HandshakePanel
                     requestId={ride.id}
@@ -276,11 +293,31 @@ export default async function RidePage({ params }: { params: Params }) {
                 </section>
               )}
 
+              {ride.contactName && (
+                <section className="rdp-card rdp-profile">
+                  <span className="rdp-eyebrow">Geplaatst door</span>
+                  <div className="rdp-profile-row">
+                    <span className="rdp-avatar">{ride.contactName.slice(0, 1).toUpperCase()}</span>
+                    <div><strong>{ride.contactName}</strong><small>Plaatser van dit verzoek</small></div>
+                  </div>
+                </section>
+              )}
+
+              <section className="rdp-card rdp-safety">
+                <span className="rdp-eyebrow">Veilig onderweg</span>
+                <h2>Fijn dat je meedoet</h2>
+                <ul>
+                  <li>Deel je exacte adres pas na acceptatie.</li>
+                  <li>Bevestig ophalen en afleveren met de code.</li>
+                  <li>Twijfel je? Neem contact op via welkom@ritjes.com.</li>
+                </ul>
+              </section>
+
             </aside>
           </div>
 
           {ride.status === "claimed" && (
-            <section className="detail-card ride-reviews">
+            <section className="rdp-card ride-reviews">
               <h2>Beoordelingen</h2>
               {completion ? (
                 <p className="ride-completed">

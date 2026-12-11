@@ -49,6 +49,7 @@ export default async function EditRequestPage({ params }: { params: Params }) {
             deadline: ride.deadline,
             contactName: ride.contactName ?? null,
             photoPath: ride.photoPath ?? null,
+            isUrgent: ride.isUrgent ?? false,
           }}
         />
       </main>

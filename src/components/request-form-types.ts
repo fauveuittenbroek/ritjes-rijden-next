@@ -12,4 +12,5 @@ export type RequestFormInitial = {
   deadline: string | null;
   contactName: string | null;
   photoPath: string | null;
+  isUrgent?: boolean;
 };
