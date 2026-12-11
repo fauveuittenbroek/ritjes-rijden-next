@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { escapeHtml, formatEuro, sendNotificationEmail } from "@/lib/email";
+import { escapeHtml, sendNotificationEmail } from "@/lib/email";
+import { formatRewardLabel } from "@/lib/reward";
 import { formatNlPhone } from "@/lib/phone";
 
 type RequestRow = {
@@ -20,12 +21,14 @@ type ProfileRow = {
   id: string;
   display_name: string | null;
   phone: string | null;
+  email_notifications?: boolean;
 };
 
 type Person = {
   email: string | null;
   name: string;
   phone: string;
+  emailNotifications: boolean;
 };
 
 function requestTitle(row: RequestRow): string {
@@ -168,7 +171,7 @@ export async function sendMatchEmails(requestId: string): Promise<void> {
   const [creatorResult, claimerResult, profilesResult] = await Promise.all([
     admin.auth.admin.getUserById(request.created_by),
     admin.auth.admin.getUserById(request.claimed_by),
-    admin.from("profiles").select("id,display_name,phone").in("id", [request.created_by, request.claimed_by]),
+    admin.from("profiles").select("id,display_name,phone,email_notifications").in("id", [request.created_by, request.claimed_by]),
   ]);
 
   const creatorEmail = creatorResult.data.user?.email ?? null;
@@ -183,18 +186,20 @@ export async function sendMatchEmails(requestId: string): Promise<void> {
     email: creatorEmail,
     name: personName(creatorProfile?.display_name, creatorEmail, "de plaatser"),
     phone: creatorProfile?.phone?.trim() ?? "",
+    emailNotifications: creatorProfile?.email_notifications !== false,
   };
   const claimer: Person = {
     email: claimerEmail,
     name: personName(claimerProfile?.display_name, claimerEmail, "de rijder"),
     phone: claimerProfile?.phone?.trim() ?? "",
+    emailNotifications: claimerProfile?.email_notifications !== false,
   };
 
   const title = requestTitle(request);
   const route = `${request.vertrekplaats} → ${request.bestemming}`;
   const pickup = request.ophaaladres?.trim() || request.vertrekplaats;
   const delivery = request.afleveradres?.trim() || request.bestemming;
-  const reward = request.reward == null ? "Niet opgegeven" : formatEuro(Number(request.reward));
+  const reward = request.reward == null ? "Niet opgegeven" : formatRewardLabel(Number(request.reward));
   const rows: Array<[string, string]> = [
     ["Verzoek", title],
     ["Route", route],
@@ -209,53 +214,28 @@ export async function sendMatchEmails(requestId: string): Promise<void> {
   const claimerIntroText = `Je hebt het verzoek "${title}" van ${creator.name} geaccepteerd. De rit staat nu op Geregeld.`;
   const subject = `Geregeld! Gegevens voor ${title} (${route})`;
 
+  const sendMatch = (recipient: Person, intro: string, introText: string, other: Person, isCreator: boolean) => {
+    if (!recipient.email || !recipient.emailNotifications) return Promise.resolve(true);
+    return sendNotificationEmail(
+      recipient.email,
+      subject,
+      emailHtml({ recipientName: recipient.name, intro, title, rows, other, requestId, isCreator }),
+      {
+        text: emailText({
+          recipientName: recipient.name,
+          intro: introText,
+          title,
+          rows,
+          other,
+          requestId,
+        }),
+      },
+    );
+  };
+
   const results = await Promise.allSettled([
-    sendNotificationEmail(
-      creatorEmail,
-      subject,
-      emailHtml({
-        recipientName: creator.name,
-        intro: creatorIntro,
-        title,
-        rows,
-        other: claimer,
-        requestId,
-        isCreator: true,
-      }),
-      {
-        text: emailText({
-          recipientName: creator.name,
-          intro: creatorIntroText,
-          title,
-          rows,
-          other: claimer,
-          requestId,
-        }),
-      },
-    ),
-    sendNotificationEmail(
-      claimerEmail,
-      subject,
-      emailHtml({
-        recipientName: claimer.name,
-        intro: claimerIntro,
-        title,
-        rows,
-        other: creator,
-        requestId,
-        isCreator: false,
-      }),
-      {
-        text: emailText({
-          recipientName: claimer.name,
-          intro: claimerIntroText,
-          title,
-          rows,
-          other: creator,
-          requestId,
-        }),
-      },
-    ),
+    sendMatch(creator, creatorIntro, creatorIntroText, claimer, true),
+    sendMatch(claimer, claimerIntro, claimerIntroText, creator, false),
   ]);
 
   for (const result of results) {

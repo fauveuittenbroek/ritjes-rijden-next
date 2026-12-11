@@ -3,10 +3,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AccountForm } from "@/components/account-form";
+import { AccountEmailForm } from "@/components/account-email-form";
+import { DeleteAccountButton } from "@/components/delete-account-button";
 import { ProfileNameForm } from "@/components/profile-name-form";
 import { ProfileDetailsForm } from "@/components/profile-details-form";
 import { ProfilePhotoForm } from "@/components/profile-photo-form";
 import { LogoutButton } from "@/components/logout-button";
+import { UnblockButton } from "@/components/unblock-button";
 import { SiteHeader } from "@/components/site-header";
 import { Stars } from "@/components/stars";
 import { loadReceivedReviews } from "@/lib/reviews";
@@ -24,7 +27,7 @@ export default async function AccountPage() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name, phone, woonplaats, account_type, avatar_path")
+    .select("display_name, phone, woonplaats, account_type, avatar_path, email_notifications")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -41,6 +44,8 @@ export default async function AccountPage() {
     loadReceivedReviews(user.id),
     loadPublicRides({ supabase, userId: user.id, includeOwnership: true }),
   ]);
+  const { data: blockedRows } = await supabase.rpc("get_blocked_users");
+  const blockedUsers = (blockedRows ?? []) as Array<{ user_id: string; display_name: string | null }>;
   const myRides = loadedRides
     .filter((ride) => ride.createdBy === user.id || ride.claimedBy === user.id)
     .slice(0, 6);
@@ -162,7 +167,14 @@ export default async function AccountPage() {
                 userId={user.id}
                 initialPhone={nationalMobileInput(phone)}
                 initialWoonplaats={woonplaats}
+                initialEmailNotifications={profile?.email_notifications !== false}
               />
+            </section>
+
+            <section className="account-card">
+              <h2>E-mailadres</h2>
+              <p className="account-muted">Je huidige adres is {user.email}. Na wijzigen ontvang je een bevestigingsmail.</p>
+              <AccountEmailForm initialEmail={user.email ?? ""} />
             </section>
 
             <section className="account-card">
@@ -177,6 +189,36 @@ export default async function AccountPage() {
               <h2>Uitloggen</h2>
               <p className="account-muted">Log uit op dit apparaat. Je kunt daarna weer inloggen met je e-mailadres.</p>
               <LogoutButton />
+            </section>
+
+            <section className="account-card">
+              <h2>Geblokkeerde gebruikers</h2>
+              {blockedUsers.length ? (
+                <ul className="account-blocked-list">
+                  {blockedUsers.map((blockedUser) => (
+                    <li key={blockedUser.user_id}>
+                      <span>{blockedUser.display_name || "Gebruiker"}</span>
+                      <UnblockButton userId={blockedUser.user_id} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="account-muted">Je hebt geen gebruikers geblokkeerd.</p>
+              )}
+            </section>
+
+            <section className="account-card">
+              <h2>Mijn gegevens</h2>
+              <p className="account-muted">Download een JSON-bestand met je profiel, ritten en beoordelingen.</p>
+              <a className="button-secondary" href="/api/account/export">Gegevens exporteren</a>
+            </section>
+
+            <section className="account-card account-danger">
+              <h2>Account verwijderen</h2>
+              <p className="account-muted">
+                Je account, geplaatste ritten en beoordelingen worden verwijderd. Dit kan niet ongedaan worden gemaakt.
+              </p>
+              <DeleteAccountButton />
             </section>
           </div>
         </div>

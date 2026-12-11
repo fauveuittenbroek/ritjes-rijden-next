@@ -4,6 +4,7 @@ import type { RouteVariant } from "@/components/route-map-artwork";
 import type { Ride } from "@/lib/rides";
 import { publicRouteMapUrl } from "@/lib/rides-server";
 import { routeMapMatchesPlaces } from "@/lib/route-map-key";
+import { formatRewardLabel } from "@/lib/reward";
 
 function formatDay(value: string | null): string | null {
   if (!value) return null;
@@ -25,7 +26,7 @@ function timing(ride: Ride): string {
 }
 
 function reward(value: number | null): string {
-  return value == null ? "In overleg" : `€ ${value.toFixed(2).replace(".", ",")}`;
+  return formatRewardLabel(value);
 }
 
 export function FeedRideCard({ ride, userId }: { ride: Ride; userId: string }) {

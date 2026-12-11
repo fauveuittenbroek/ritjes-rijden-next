@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Beheerhistorie · Ritjes.com" };
 
 export default async function AdminPage() {
   const supabase = await createClient();
-  const [authResult, adminResult, eventsResult] = await Promise.all([
+  const [authResult, adminResult, eventsResult, statsResult] = await Promise.all([
     supabase.auth.getUser(),
     supabase.rpc("is_admin"),
     supabase
@@ -17,6 +17,7 @@ export default async function AdminPage() {
       .select("id,event_type,actor_email,request_title,created_at")
       .order("created_at", { ascending: false })
       .limit(200),
+    supabase.rpc("admin_stats"),
   ]);
   const user = authResult.data.user;
   if (!user) redirect("/login");
@@ -35,15 +36,40 @@ export default async function AdminPage() {
   }
 
   const events = eventsResult.data;
+  const stats = (Array.isArray(statsResult.data) ? statsResult.data[0] : statsResult.data) as {
+    users?: number;
+    open_requests?: number;
+    claimed_requests?: number;
+    open_reports?: number;
+    hidden_requests?: number;
+  } | null;
 
   return (
     <>
       <SiteHeader />
       <main>
         <Link href="/feed">Terug naar overzicht</Link>
-        <p><Link href="/admin/uitnodigingen">Uitnodigingslinks bekijken</Link></p>
-        <h1>Beheerhistorie</h1>
+        <h1>Beheer</h1>
+
+        {stats && (
+          <div className="admin-stats">
+            <div><strong>{stats.users ?? 0}</strong><span>Gebruikers</span></div>
+            <div><strong>{stats.open_requests ?? 0}</strong><span>Open ritten</span></div>
+            <div><strong>{stats.claimed_requests ?? 0}</strong><span>Geaccepteerd</span></div>
+            <div><strong>{stats.open_reports ?? 0}</strong><span>Open rapporten</span></div>
+            <div><strong>{stats.hidden_requests ?? 0}</strong><span>Verborgen ritten</span></div>
+          </div>
+        )}
+
+        <nav className="admin-links" aria-label="Beheeronderdelen">
+          <Link href="/admin/rapporten">Rapporten</Link>
+          <Link href="/admin/ritten">Ritten</Link>
+          <Link href="/admin/gebruikers">Gebruikers</Link>
+          <Link href="/admin/uitnodigingen">Uitnodigingslinks</Link>
+        </nav>
+
         <RouteMapBackfillButton />
+        <h2>Beheerhistorie</h2>
         {events?.length ? (
           <table className="admin-table">
             <thead>

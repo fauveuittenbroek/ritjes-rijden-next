@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useFeatureAuth } from "@/components/feature-auth";
 import { AddressAutocomplete } from "@/components/address-autocomplete";
 import type { RequestFormInitial } from "@/components/request-form-types";
+import { formatRewardLabel } from "@/lib/reward";
 
 type RequestType = "goederen" | "personen";
 
@@ -494,7 +495,7 @@ export function RequestForm({
         />
         <p className="request-price-hint">
           {parseReward(price) !== null
-            ? `Totaalbedrag voor de hele rit: € ${parseReward(price)!.toFixed(2).replace(".", ",")}`
+            ? `Vergoeding: ${formatRewardLabel(parseReward(price)!)}`
             : "Totaalbedrag voor de hele rit. Je kunt een komma of punt gebruiken."}
         </p>
 

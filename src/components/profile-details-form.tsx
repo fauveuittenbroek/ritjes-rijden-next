@@ -9,15 +9,18 @@ export function ProfileDetailsForm({
   userId,
   initialPhone,
   initialWoonplaats,
+  initialEmailNotifications,
 }: {
   userId: string;
   initialPhone: string;
   initialWoonplaats: string;
+  initialEmailNotifications: boolean;
 }) {
   const [client] = useState(() => createClient());
   const router = useRouter();
   const [phone, setPhone] = useState(initialPhone);
   const [woonplaats, setWoonplaats] = useState(initialWoonplaats);
+  const [emailNotifications, setEmailNotifications] = useState(initialEmailNotifications);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -45,6 +48,7 @@ export function ProfileDetailsForm({
           id: userId,
           phone: normalizedPhone,
           woonplaats: trimmedWoonplaats,
+          email_notifications: emailNotifications,
         },
         { onConflict: "id" },
       );
@@ -79,6 +83,15 @@ export function ProfileDetailsForm({
         />
       </div>
       <p className="phone-input-hint">Alleen een Nederlands mobiel nummer. Spaties en streepjes mogen.</p>
+      <label className="account-checkbox" htmlFor="profile-email-notifications">
+        <input
+          id="profile-email-notifications"
+          type="checkbox"
+          checked={emailNotifications}
+          onChange={(event) => setEmailNotifications(event.target.checked)}
+        />
+        <span>E-mailmeldingen ontvangen over je ritjes en matches.</span>
+      </label>
       <label htmlFor="profile-woonplaats">Woonplaats</label>
       <input
         id="profile-woonplaats"

@@ -17,6 +17,7 @@ type SearchParams = Promise<{
   q?: string | string[];
   confirmed?: string | string[];
   filter?: string | string[];
+  page?: string | string[];
 }>;
 
 function first(value: string | string[] | undefined): string {
@@ -36,10 +37,20 @@ function feedHref(filter: FeedFilter, from: string, to: string): string {
   return value ? `/feed?${value}` : "/feed";
 }
 
+function feedPageHref(page: number, filter: FeedFilter, from: string, to: string): string {
+  const value = feedHref(filter, from, to);
+  const params = new URLSearchParams(value.split("?")[1] ?? "");
+  if (page > 1) params.set("page", String(page));
+  const query = params.toString();
+  return query ? `/feed?${query}` : "/feed";
+}
+
 export default async function FeedPage({ searchParams }: { searchParams: SearchParams }) {
   const access = await requireSiteAccess("/feed");
   const supabase = await createClient();
   const params = await searchParams;
+  const { data: blockedRows } = await supabase.rpc("get_blocked_user_ids");
+  const blocked = new Set((blockedRows ?? []).map((row: { user_id: string }) => row.user_id));
   const from = first(params.from).trim();
   const to = first(params.to).trim();
   const query = first(params.q).trim();
@@ -51,6 +62,7 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
       : "all";
 
   const allRides = (await loadPublicRides({ supabase, userId: access.userId, includeOwnership: true }))
+    .filter((ride) => !ride.createdBy || !blocked.has(ride.createdBy))
     .filter(isStillVisible)
     .sort((a, b) => {
       const urgentOrder = Number(Boolean(b.isUrgent)) - Number(Boolean(a.isUrgent));
@@ -85,6 +97,12 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
   if (filter === "accepted") {
     filters.push({ key: "accepted", label: "Mijn ritten", count: acceptedCount });
   }
+
+  const PAGE_SIZE = 9;
+  const pageCount = Math.max(1, Math.ceil(rides.length / PAGE_SIZE));
+  const requestedPage = Math.max(1, Number(first(params.page)) || 1);
+  const currentPage = Math.min(requestedPage, pageCount);
+  const pageRides = rides.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   return (
     <main className="ride-preview-page feed-page">
@@ -140,9 +158,9 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
           <span className="ride-preview-sort">Nieuwste eerst</span>
         </div>
 
-        {rides.length ? (
+        {pageRides.length ? (
           <div className="ride-preview-grid">
-            {rides.map((ride) => (
+            {pageRides.map((ride) => (
               <FeedRideCard key={ride.id} ride={ride} userId={access.userId} />
             ))}
           </div>
@@ -156,6 +174,18 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
                   ? "Je hebt nog geen ritjes geaccepteerd."
                   : "Er zijn nog geen ritjes gevonden."}
           </p>
+        )}
+
+        {pageCount > 1 && (
+          <nav className="feed-pagination" aria-label="Paginering">
+            {currentPage > 1 ? (
+              <Link href={feedPageHref(currentPage - 1, filter, from, to)}>← Vorige</Link>
+            ) : <span className="is-disabled">← Vorige</span>}
+            <span>Pagina {currentPage} van {pageCount}</span>
+            {currentPage < pageCount ? (
+              <Link href={feedPageHref(currentPage + 1, filter, from, to)}>Volgende →</Link>
+            ) : <span className="is-disabled">Volgende →</span>}
+          </nav>
         )}
       </section>
     </main>

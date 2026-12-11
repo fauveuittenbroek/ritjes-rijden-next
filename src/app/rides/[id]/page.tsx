@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loadRide, publicPhotoUrl, publicRouteMapUrl } from "@/lib/rides-server";
 import { routeMapMatchesPlaces } from "@/lib/route-map-key";
+import { formatRewardLabel } from "@/lib/reward";
 import { redirectBlockedSignedInUser } from "@/lib/access";
 import { AcceptRideButton } from "@/components/accept-ride-button";
 import { InlinePriceForm } from "@/components/inline-price-form";
@@ -18,6 +19,7 @@ import { loadHandshakeStatus } from "@/lib/handshakes";
 import { ReleaseRideButton } from "@/components/release-ride-button";
 import { FeedRouteMap } from "@/components/feed-route-map";
 import { RideThumb } from "@/components/ride-thumb";
+import { ReportBlockActions } from "@/components/report-block-actions";
 import { SiteHeader } from "@/components/site-header";
 
 type Params = Promise<{ id: string }>;
@@ -65,7 +67,7 @@ function formatScheduledDate(value: string | null): string | null {
 }
 
 function formatReward(reward: number | null): string {
-  return reward == null ? "Nog niet opgegeven." : `€ ${reward.toFixed(2).replace(".", ",")}`;
+  return formatRewardLabel(reward);
 }
 
 export default async function RidePage({ params }: { params: Params }) {
@@ -114,6 +116,7 @@ export default async function RidePage({ params }: { params: Params }) {
                 {ride.isUrgent && <span className="rdp-badge-urgent">Spoed</span>}
                 <span className="rdp-type">{typeLabel}</span>
               </div>
+              <p className="rdp-item-title">{ride.title}</p>
               <h1>
                 {ride.origin} <span aria-hidden="true">→</span> {ride.destination}
               </h1>
@@ -153,26 +156,6 @@ export default async function RidePage({ params }: { params: Params }) {
 
           <div className="rdp-columns">
             <div className="rdp-main">
-              <section className="rdp-card">
-                <span className="rdp-eyebrow">Over deze aanvraag</span>
-                <h2>{ride.title}</h2>
-                <p>{ride.description || "Er is geen extra omschrijving toegevoegd."}</p>
-                <div className="rdp-facts">
-                  {ride.type === "personen" && ride.numPeople != null && (
-                    <div><span>Aantal personen</span><strong>{ride.numPeople}</strong></div>
-                  )}
-                  <div>
-                    <span>{ride.type === "personen" ? "Datum" : "Deadline"}</span>
-                    <strong>
-                      {ride.type === "personen"
-                        ? formatScheduledDate(ride.scheduledAt) ?? "Flexibel"
-                        : formatDate(ride.deadline) ?? "Geen deadline"}
-                    </strong>
-                  </div>
-                  {ride.contactName && <div><span>Geplaatst door</span><strong>{ride.contactName}</strong></div>}
-                </div>
-              </section>
-
               {ride.image && (
                 <section className="rdp-card">
                   <span className="rdp-eyebrow">Foto</span>
@@ -313,6 +296,10 @@ export default async function RidePage({ params }: { params: Params }) {
                 </ul>
               </section>
 
+              {isAuthed && !ride.isCreator && ride.createdBy && (
+                <ReportBlockActions requestId={ride.id} creatorId={ride.createdBy} />
+              )}
+
             </aside>
           </div>
 
@@ -357,6 +344,22 @@ export default async function RidePage({ params }: { params: Params }) {
             </section>
           )}
         </article>
+
+        <div className="mobile-ride-bar">
+          <span className="mobile-ride-price">
+            <small>Vergoeding</small>
+            <strong>{formatReward(ride.reward)}</strong>
+          </span>
+          {!isAuthed ? (
+            <Link className="button-primary" href={`/login?next=${encodeURIComponent(`/rides/${ride.id}`)}`}>Inloggen</Link>
+          ) : ride.status !== "open" ? (
+            <a className="button-secondary" href="#bewerk">Bekijk afhandeling</a>
+          ) : ride.isCreator ? (
+            <a className="button-secondary" href="#bewerk">Bewerk</a>
+          ) : (
+            <AcceptRideButton requestId={ride.id} />
+          )}
+        </div>
       </main>
     </>
   );

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { HomeAuthButton, HomeAuthProvider } from "@/components/home-auth";
 import { createClient } from "@/lib/supabase/server";
 import { PUBLIC_REQUEST_COLUMNS, Ride, rideFromRequest } from "@/lib/rides";
+import { formatRewardLabel } from "@/lib/reward";
 
 const FALLBACK_RIDES: Ride[] = [
   {
@@ -60,7 +61,7 @@ const FALLBACK_RIDES: Ride[] = [
 
 function formatReward(reward: number | null): string | null {
   if (reward == null) return null;
-  return `€ ${reward.toFixed(2).replace(".", ",")}`;
+  return formatRewardLabel(reward);
 }
 
 function statusLabel(status: string): string {
