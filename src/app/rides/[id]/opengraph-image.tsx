@@ -1,20 +1,10 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { loadRide, publicPhotoUrl } from "@/lib/rides-server";
+import { brandLogoDataUrl } from "@/lib/brand-logo";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "Ritje op Ritjes Rijden";
-
-function logoDataUrl(): string {
-  try {
-    const file = readFileSync(join(process.cwd(), "public", "Ritjes_logo.jpeg"));
-    return `data:image/jpeg;base64,${file.toString("base64")}`;
-  } catch {
-    return "";
-  }
-}
 
 function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
@@ -27,7 +17,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const route = ride ? truncate(`${ride.origin} → ${ride.destination}`, 64) : "Ritjes Rijden";
   const status = ride ? (ride.status === "open" ? "Open" : "Ingevuld") : "";
   const photoUrl = ride?.photoPath ? publicPhotoUrl(ride.photoPath) : null;
-  const logo = logoDataUrl();
+  const logo = await brandLogoDataUrl();
 
   return new ImageResponse(
     (
@@ -67,9 +57,9 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               <img
                 src={logo}
                 alt=""
-                width={200}
-                height={140}
-                style={{ width: 200, height: 140, objectFit: "contain" }}
+                width={220}
+                height={82}
+                style={{ width: 220, height: 82, objectFit: "contain" }}
               />
             ) : (
               <div style={{ display: "flex", fontSize: 30, color: "#5d7180" }}>Ritjes.com</div>

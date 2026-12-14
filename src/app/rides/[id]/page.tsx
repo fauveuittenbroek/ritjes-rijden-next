@@ -159,7 +159,7 @@ export default async function RidePage({ params }: { params: Params }) {
               {ride.image && (
                 <section className="rdp-card">
                   <span className="rdp-eyebrow">Foto</span>
-                  <h2>Meegenomen foto</h2>
+                  <h2>Foto van het item</h2>
                   <RideThumb
                     icon={ride.icon}
                     image={ride.image}
@@ -190,7 +190,7 @@ export default async function RidePage({ params }: { params: Params }) {
                     </div>
                   </div>
                 ) : (
-                  <p className="detail-note">Deze adressen zijn alleen zichtbaar voor de plaatser en de geaccepteerde rijder.</p>
+                  <p className="detail-note">Details van de route zijn zichtbaar na acceptatie.</p>
                 )}
               </section>
 
