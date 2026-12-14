@@ -263,7 +263,10 @@ export function RequestForm({
       }
 
       const created = data as { id: string };
-      await fetch(`/api/requests/${created.id}/route-map`, { method: "POST" }).catch(() => undefined);
+      await Promise.allSettled([
+        fetch(`/api/requests/${created.id}/route-map`, { method: "POST" }),
+        fetch(`/api/requests/${created.id}/notify-admin`, { method: "POST" }),
+      ]);
       router.push(`/rides/${created.id}`);
     } catch {
       setError("Het verzoek plaatsen is mislukt. Probeer het opnieuw.");

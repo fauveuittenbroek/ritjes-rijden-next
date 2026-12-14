@@ -12,6 +12,7 @@ export function formatEuro(amount: number): string {
 
 export type NotificationEmailOptions = {
   text?: string;
+  idempotencyKey?: string;
 };
 
 export async function sendNotificationEmail(
@@ -27,7 +28,11 @@ export async function sendNotificationEmail(
   try {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+        ...(options.idempotencyKey ? { "Idempotency-Key": options.idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         from,
         to: [to],

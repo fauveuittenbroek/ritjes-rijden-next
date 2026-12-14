@@ -47,7 +47,6 @@ export function UnderConstructionPage() {
                 <div className="construction-route-footer">Spullen of personen · dichtbij of verder weg</div>
               </div>
               <div className="construction-floating construction-floating-one">Lokaal en persoonlijk</div>
-              <div className="construction-floating construction-floating-two">Een ritje kan al genoeg zijn</div>
             </div>
           </section>
         </div>

@@ -5,10 +5,45 @@ import { redirect } from "next/navigation";
 import { HomeAuthButton, HomeAuthProvider } from "@/components/home-auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = {
-  title: "Uitnodiging · Ritjes.com",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { token: rawToken } = await params;
+  const token = normalizeToken(rawToken);
+  let label: string | null = null;
+
+  if (token) {
+    const supabase = await createClient();
+    const { data } = await supabase.rpc("launch_invite_status", { _token: token });
+    const row = statusRow(data);
+    if (row?.is_valid && row.label) label = row.label;
+  }
+
+  const title = label
+    ? `Je bent uitgenodigd voor ${label} · Ritjes.com`
+    : "Je bent uitgenodigd om mee te testen · Ritjes.com";
+  const description = label
+    ? `Log in of maak een account en doe mee met ${label}. Lokaal vervoer door mensen onderling.`
+    : "Log in of maak een account en doe mee met jouw testgroep. Lokaal vervoer door mensen onderling.";
+  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.ritjes.com").replace(/\/$/, "");
+
+  return {
+    title,
+    description,
+    robots: { index: false, follow: false },
+    openGraph: {
+      title,
+      description,
+      siteName: "Ritjes.com",
+      type: "website",
+      locale: "nl_NL",
+      url: token ? `${base}/uitnodiging/${token}` : base,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
 
 type Params = Promise<{ token: string }>;
 

@@ -290,8 +290,8 @@ export default async function RidePage({ params }: { params: Params }) {
                 <span className="rdp-eyebrow">Veilig onderweg</span>
                 <h2>Fijn dat je meedoet</h2>
                 <ul>
-                  <li>Deel je exacte adres pas na acceptatie.</li>
-                  <li>Bevestig ophalen en afleveren met de code.</li>
+                  <li>Het exacte adres wordt pas gedeeld na acceptatie.</li>
+                  <li>Ophalen en afleveren wordt bevestigd met een code.</li>
                   <li>Twijfel je? Neem contact op via welkom@ritjes.com.</li>
                 </ul>
               </section>
