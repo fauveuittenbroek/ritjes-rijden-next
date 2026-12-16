@@ -703,6 +703,11 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
 .ride-preview-primary { display: inline-flex; align-items: center; justify-content: center; padding: .65rem 1rem; border-radius: 999px; background: #184868; color: #fff; font-size: .85rem; font-weight: 800; text-decoration: none; white-space: nowrap; }
 .ride-preview-primary:hover { background: #1f5d80; }
 .ride-preview-account { display: inline-flex; align-items: center; justify-content: center; padding: .6rem 1rem; border: 1px solid #cfdde8; border-radius: 999px; color: #184868; font-size: .85rem; font-weight: 750; text-decoration: none; white-space: nowrap; }
+.ride-preview-alert { display: inline-flex; align-items: center; gap: .45rem; padding: .6rem 1rem; border: 1px solid #cfdde8; border-radius: 999px; background: #f3f6f8; color: #66798a; font-size: .85rem; font-weight: 750; text-decoration: none; white-space: nowrap; }
+.ride-preview-alert-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #9aa8b4; flex: none; }
+.ride-preview-alert.is-on { border-color: #a9d6c6; background: #e9f6f0; color: #1f6f5c; }
+.ride-preview-alert.is-on .ride-preview-alert-dot { background: #2f9d72; box-shadow: 0 0 0 2px rgba(47,157,114,.18); }
+.ride-preview-alert:hover { border-color: #9fb9cc; }
 .ride-preview-page .ride-preview-results { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .ride-preview-feed-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .ride-preview-feed-toolbar .ride-preview-filters { flex: 1 1 auto; margin-bottom: 0; }
@@ -791,7 +796,7 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
   .ride-preview-feed-title { font-size: 1.4rem; }
   .ride-preview-feed-title img { height: 3.25rem; }
   .ride-preview-feed-actions { width: 100%; }
-  .ride-preview-primary, .ride-preview-account { flex: 1; }
+  .ride-preview-primary, .ride-preview-account, .ride-preview-alert { flex: 1; }
   .ride-preview-feed-search { grid-template-columns: 1fr; }
   .ride-preview-feed-search-arrow { display: none; }
   .ride-preview-feed-search button { width: 100%; }
@@ -933,6 +938,12 @@ main > section { background: #fff; border: 1px solid var(--line); border-radius:
 
 .account-checkbox { display: flex; align-items: flex-start; gap: .5rem; color: var(--muted); font-size: .85rem; line-height: 1.4; }
 .account-checkbox input { width: auto; margin-top: .15rem; accent-color: var(--brand); }
+.account-alert-options { display: grid; gap: .55rem; margin: .75rem 0 0; padding: .85rem 1rem; border: 1px solid #dbe5ec; border-radius: .9rem; background: #f8fbfd; }
+.account-alert-options .account-checkbox { color: #10222f; }
+.account-alert-radius { display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .85rem; }
+.account-alert-radius select { width: auto; padding: .35rem .6rem; border-radius: .55rem; }
+.account-alert-hint { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.45; }
+.account-card[id] { scroll-margin-top: 1.25rem; }
 .account-delete-button { padding: .65rem 1rem; border: 1px solid #d7a49a; border-radius: .8rem; background: #fff; color: #a33d3d; font-size: .84rem; font-weight: 800; cursor: pointer; }
 
 .admin-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; margin: 1rem 0; }

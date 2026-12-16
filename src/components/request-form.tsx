@@ -246,7 +246,10 @@ export function RequestForm({
           setBusy(false);
           return;
         }
-        await fetch(`/api/requests/${requestId}/route-map`, { method: "POST" }).catch(() => undefined);
+        await Promise.allSettled([
+          fetch(`/api/requests/${requestId}/route-map`, { method: "POST" }),
+          fetch(`/api/requests/${requestId}/notify-region`, { method: "POST" }),
+        ]);
         router.push(`/rides/${requestId}`);
         return;
       }
@@ -266,6 +269,7 @@ export function RequestForm({
       await Promise.allSettled([
         fetch(`/api/requests/${created.id}/route-map`, { method: "POST" }),
         fetch(`/api/requests/${created.id}/notify-admin`, { method: "POST" }),
+        fetch(`/api/requests/${created.id}/notify-region`, { method: "POST" }),
       ]);
       router.push(`/rides/${created.id}`);
     } catch {
@@ -430,7 +434,7 @@ export function RequestForm({
         <label htmlFor="request-origin">Vertrekplaats</label>
         <input
           id="request-origin"
-          placeholder="bv. Kockengen"
+          placeholder="bv. Utrecht"
           value={origin}
           onChange={(event) => setOrigin(event.target.value)}
           required
@@ -439,6 +443,7 @@ export function RequestForm({
         <label htmlFor="request-destination">Bestemming</label>
         <input
           id="request-destination"
+          placeholder="bv. Amsterdam"
           value={destination}
           onChange={(event) => setDestination(event.target.value)}
           required
@@ -487,7 +492,9 @@ export function RequestForm({
           onChange={(event) => setBy(event.target.value)}
         />
 
-        <label htmlFor="request-price">Vergoeding (€)</label>
+        <label htmlFor="request-price">
+          {type === "goederen" ? "Vergoeding voor het meenemen (€)" : "Vergoeding voor de rit (€)"}
+        </label>
         <input
           id="request-price"
           type="text"

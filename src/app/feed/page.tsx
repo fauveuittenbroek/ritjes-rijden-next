@@ -51,6 +51,12 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
   const params = await searchParams;
   const { data: blockedRows } = await supabase.rpc("get_blocked_user_ids");
   const blocked = new Set((blockedRows ?? []).map((row: { user_id: string }) => row.user_id));
+  const { data: rideAlertData } = await supabase
+    .from("ride_alerts")
+    .select("enabled")
+    .eq("user_id", access.userId)
+    .maybeSingle();
+  const rideAlertsEnabled = Boolean((rideAlertData as { enabled?: boolean } | null)?.enabled);
   const from = first(params.from).trim();
   const to = first(params.to).trim();
   const query = first(params.q).trim();
@@ -115,6 +121,18 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
         </h1>
         <nav className="ride-preview-feed-actions" aria-label="Feed-acties">
           <Link href="/requests/new" className="ride-preview-primary">Nieuw verzoek</Link>
+          <Link
+            href="/account#meldingen"
+            className={`ride-preview-alert${rideAlertsEnabled ? " is-on" : ""}`}
+            aria-label={
+              rideAlertsEnabled
+                ? "Buurtmeldingen staan aan. Instellingen openen."
+                : "Buurtmeldingen staan uit. Instellingen openen."
+            }
+          >
+            <span className="ride-preview-alert-dot" aria-hidden="true" />
+            Buurtmeldingen
+          </Link>
           <Link href="/account" className="ride-preview-account">Account</Link>
         </nav>
       </header>

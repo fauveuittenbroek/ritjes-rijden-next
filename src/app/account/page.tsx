@@ -8,6 +8,8 @@ import { DeleteAccountButton } from "@/components/delete-account-button";
 import { ProfileNameForm } from "@/components/profile-name-form";
 import { ProfileDetailsForm } from "@/components/profile-details-form";
 import { ProfilePhotoForm } from "@/components/profile-photo-form";
+import { RideAlertForm } from "@/components/ride-alert-form";
+import { HashScroll } from "@/components/hash-scroll";
 import { LogoutButton } from "@/components/logout-button";
 import { UnblockButton } from "@/components/unblock-button";
 import { SiteHeader } from "@/components/site-header";
@@ -30,6 +32,12 @@ export default async function AccountPage() {
     .select("display_name, phone, woonplaats, account_type, avatar_path, email_notifications")
     .eq("id", user.id)
     .maybeSingle();
+  const { data: rideAlertData } = await supabase
+    .from("ride_alerts")
+    .select("enabled, radius_km")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const rideAlert = rideAlertData as { enabled: boolean | null; radius_km: number | null } | null;
 
   const metadataName = user.user_metadata?.display_name;
   const initialName = profile?.display_name?.trim() || (typeof metadataName === "string" ? metadataName : "");
@@ -54,6 +62,7 @@ export default async function AccountPage() {
     <>
       <SiteHeader hideAccount />
       <main className="account-page">
+        <HashScroll />
         <div className="account-head">
           <div>
             <span className="account-eyebrow">Mijn account</span>
@@ -156,6 +165,19 @@ export default async function AccountPage() {
               <h2>Profiel</h2>
               <p className="account-muted">Deze naam wordt getoond bij je verzoeken.</p>
               <ProfileNameForm userId={user.id} initialName={initialName} />
+            </section>
+
+            <section className="account-card" id="meldingen">
+              <h2>Buurtmeldingen</h2>
+              <p className="account-muted">
+                Ontvang een e-mail als er een nieuw ritje in jouw buurt wordt geplaatst.
+              </p>
+              <RideAlertForm
+                place={woonplaats}
+                initialEnabled={Boolean(rideAlert?.enabled)}
+                initialRadius={rideAlert?.radius_km ?? 15}
+                initialEmailNotifications={profile?.email_notifications !== false}
+              />
             </section>
 
             <section className="account-card" id="contactgegevens">
