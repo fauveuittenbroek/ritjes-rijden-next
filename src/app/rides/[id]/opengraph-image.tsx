@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { loadRide, publicPhotoUrl } from "@/lib/rides-server";
 import { brandLogoDataUrl } from "@/lib/brand-logo";
@@ -11,109 +13,317 @@ function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
 }
 
+function statusLabel(status: string | undefined): string {
+  if (status === "open") return "Open";
+  if (status === "claimed") return "Geaccepteerd";
+  if (status === "completed") return "Afgerond";
+  return "";
+}
+
+const ART_DOTS = Array.from({ length: 15 }, (_, index) => {
+  const t = (index + 1) / 16;
+  const mt = 1 - t;
+  const x = mt * mt * mt * 38 + 3 * mt * mt * t * 132 + 3 * mt * t * t * 144 + t * t * t * 292;
+  const y = mt * mt * mt * 300 + 3 * mt * mt * t * 290 + 3 * mt * t * t * 166 + t * t * t * 82;
+  return { x, y };
+});
+
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { ride } = await loadRide(id);
-  const title = truncate(ride?.title ?? "Ritje", 60);
-  const route = ride ? truncate(`${ride.origin} → ${ride.destination}`, 64) : "Ritjes.com";
-  const status = ride ? (ride.status === "open" ? "Open" : "Ingevuld") : "";
   const photoUrl = ride?.photoPath ? publicPhotoUrl(ride.photoPath) : null;
+  const compact = Boolean(photoUrl);
+  const title = truncate(ride?.title ?? "Ritje", compact ? 40 : 58);
+  const origin = ride ? truncate(ride.origin, compact ? 22 : 28) : "Ritjes.com";
+  const destination = ride ? truncate(ride.destination, compact ? 22 : 28) : "";
+  const description = ride?.description?.trim() ? truncate(ride.description.trim(), compact ? 48 : 64) : "";
+  const status = statusLabel(ride?.status);
   const logo = await brandLogoDataUrl();
+  const fonts = ([
+    [400, "manrope-latin-400-normal.woff"],
+    [500, "manrope-latin-500-normal.woff"],
+    [700, "manrope-latin-700-normal.woff"],
+    [800, "manrope-latin-800-normal.woff"],
+  ] as const).map(([weight, file]) => ({
+    name: "Manrope",
+    data: readFileSync(join(process.cwd(), "public", "fonts", file)),
+    weight,
+    style: "normal" as const,
+  }));
 
   return new ImageResponse(
     (
       <div
         style={{
           display: "flex",
+          flexDirection: "column",
           width: "100%",
           height: "100%",
           background: "#f6f9fb",
-          fontFamily: "sans-serif",
+          padding: "46px 64px 40px",
+          fontFamily: "Manrope",
         }}
       >
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
+            alignItems: "center",
             justifyContent: "space-between",
-            width: photoUrl ? "60%" : "100%",
-            height: "100%",
-            padding: "64px",
+            height: 84,
+            flexShrink: 0,
           }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-              <div style={{ display: "flex", fontSize: 28, fontWeight: 700, letterSpacing: "4px", color: "#1f5d80" }}>
-                VERVOER-VERZOEK
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logo}
+              alt=""
+              width={221}
+              height={82}
+              style={{ width: 221, height: 82, objectFit: "contain" }}
+            />
+          ) : (
+            <div style={{ display: "flex", fontSize: 34, fontWeight: 800, color: "#184868" }}>Ritjes.com</div>
+          )}
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {ride?.isExample ? (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "8px 18px",
+                  borderRadius: 999,
+                  background: "#f4efe6",
+                  color: "#8a5a23",
+                  fontSize: 18,
+                  fontWeight: 800,
+                  letterSpacing: 1.6,
+                }}
+              >
+                TESTRITJE
               </div>
-              {ride?.isExample ? (
-                <div
-                  style={{
-                    display: "flex",
-                    fontSize: 24,
-                    fontWeight: 800,
-                    letterSpacing: "2px",
-                    color: "#8a5a23",
-                    background: "#f4efe6",
-                    padding: "6px 16px",
-                    borderRadius: "999px",
-                  }}
-                >
-                  TESTRITJE
-                </div>
-              ) : null}
-            </div>
-            <div style={{ display: "flex", fontSize: photoUrl ? 54 : 72, fontWeight: 800, color: "#10222f", lineHeight: 1.08 }}>
-              {title}
-            </div>
-            <div style={{ display: "flex", fontSize: photoUrl ? 34 : 44, fontWeight: 600, color: "#184868", lineHeight: 1.2 }}>
-              {route}
-            </div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={logo}
-                alt=""
-                width={280}
-                height={105}
-                style={{ width: 280, height: 105, objectFit: "contain" }}
-              />
-            ) : (
-              <div style={{ display: "flex", fontSize: 30, color: "#5d7180" }}>Ritjes.com</div>
-            )}
+            ) : null}
             {status ? (
               <div
                 style={{
                   display: "flex",
-                  fontSize: 28,
-                  fontWeight: 600,
-                  color: "#184868",
-                  background: "#e6eff6",
-                  padding: "10px 26px",
-                  borderRadius: "999px",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "8px 20px",
+                  borderRadius: 999,
+                  background: "#e7f3ec",
+                  color: "#1c6b42",
+                  fontSize: 21,
+                  fontWeight: 700,
                 }}
               >
-                Status: {status}
+                <div
+                  style={{
+                    display: "flex",
+                    width: 12,
+                    height: 12,
+                    borderRadius: 999,
+                    background: "#3ea56f",
+                  }}
+                />
+                {`Status: ${status}`}
               </div>
             ) : null}
           </div>
         </div>
-        {photoUrl ? (
-          <div style={{ display: "flex", width: "40%", height: "100%" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photoUrl}
-              alt=""
-              width={480}
-              height={630}
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flex: 1,
+            gap: 36,
+            padding: "12px 0 8px",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              gap: 15,
+              flex: 1,
+            }}
+          >
+            {ride ? (
+              <div style={{ display: "flex", fontSize: 23, fontWeight: 800, letterSpacing: 5, color: "#1f5d80" }}>
+                VERVOER-VERZOEK
+              </div>
+            ) : null}
+            <div
+              style={{
+                display: "flex",
+                marginTop: 4,
+                fontSize: compact ? 66 : 92,
+                fontWeight: 800,
+                letterSpacing: -2,
+                lineHeight: 1.02,
+                color: "#10222f",
+              }}
+            >
+              {title}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 18,
+                marginTop: 2,
+                fontSize: compact ? 34 : 46,
+                fontWeight: 700,
+                letterSpacing: -0.5,
+                lineHeight: 1.15,
+                color: "#184868",
+              }}
+            >
+              <span>{origin}</span>
+              {destination ? <span style={{ color: "#2f7d72" }}>→</span> : null}
+              {destination ? <span>{destination}</span> : null}
+            </div>
+            {description ? (
+              <div style={{ display: "flex", fontSize: compact ? 24 : 27, fontWeight: 500, color: "#5d7180" }}>
+                {description}
+              </div>
+            ) : null}
           </div>
-        ) : null}
+
+          {photoUrl ? (
+            <div
+              style={{
+                display: "flex",
+                width: 360,
+                height: 370,
+                flexShrink: 0,
+                borderRadius: 30,
+                overflow: "hidden",
+                boxShadow: "0 20px 40px rgba(16, 34, 47, 0.14)",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={photoUrl}
+                alt=""
+                width={360}
+                height={370}
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            </div>
+          ) : ride ? (
+            <div
+              style={{
+                display: "flex",
+                position: "relative",
+                width: 345,
+                height: 360,
+                flexShrink: 0,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  position: "absolute",
+                  left: 48,
+                  top: 56,
+                  width: 250,
+                  height: 250,
+                  borderRadius: 999,
+                  background: "#eaf2f6",
+                }}
+              />
+              <div
+                style={{
+                  display: "flex",
+                  position: "absolute",
+                  left: 94,
+                  top: 104,
+                  width: 160,
+                  height: 160,
+                  borderRadius: 999,
+                  background: "#e3eef5",
+                }}
+              />
+              {ART_DOTS.map((dot, index) => (
+                <div
+                  key={index}
+                  style={{
+                    display: "flex",
+                    position: "absolute",
+                    left: dot.x - 5,
+                    top: dot.y - 5,
+                    width: 10,
+                    height: 10,
+                    borderRadius: 999,
+                    background: "#2f7d72",
+                  }}
+                />
+              ))}
+              <div
+                style={{
+                  display: "flex",
+                  position: "absolute",
+                  left: 15,
+                  top: 277,
+                  width: 46,
+                  height: 46,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: 999,
+                  background: "#1f5d80",
+                  border: "6px solid #ffffff",
+                  color: "#ffffff",
+                  fontSize: 21,
+                  fontWeight: 800,
+                }}
+              >
+                A
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  position: "absolute",
+                  left: 269,
+                  top: 59,
+                  width: 46,
+                  height: 46,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: 999,
+                  background: "#2f7d72",
+                  border: "6px solid #ffffff",
+                  color: "#ffffff",
+                  fontSize: 21,
+                  fontWeight: 800,
+                }}
+              >
+                B
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexShrink: 0,
+            paddingTop: 20,
+            borderTop: "2px solid #e0eaf0",
+            color: "#5d7180",
+            fontSize: 22,
+          }}
+        >
+          <span>Lokaal vervoer door mensen onderling</span>
+          <span style={{ color: "#1f5d80", fontWeight: 800 }}>www.ritjes.com</span>
+        </div>
       </div>
     ),
-    size,
+    { ...size, fonts },
   );
 }

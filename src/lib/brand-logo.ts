@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LOGO_FILE = "Ritjes_logo_og.png";
+const LOGO_FILE = "Ritjes_logo_og_transparent.png";
 
 let cached: string | null = null;
 
