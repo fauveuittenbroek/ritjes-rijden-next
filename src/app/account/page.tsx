@@ -121,7 +121,7 @@ export default async function AccountPage() {
                               {placed ? "Geplaatst" : "Geaccepteerd"}
                             </span>
                             <span className={ride.status === "open" ? "account-ride-status" : "account-ride-status accepted"}>
-                              {ride.status === "open" ? "Open" : "Geaccepteerd"}
+                              {ride.status === "open" ? "Open" : ride.status === "completed" ? "Afgerond" : "Geaccepteerd"}
                             </span>
                           </span>
                         </Link>

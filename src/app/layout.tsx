@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
+import { getSiteAccess } from "@/lib/access";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -14,10 +15,18 @@ export const metadata: Metadata = {
   description: "Plaats een vervoersverzoek voor spullen of personen, of help iemand onderweg.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const access = await getSiteAccess();
+  const showTestBanner = Boolean(access.userId && access.isTester && access.constructionMode);
+
   return (
     <html lang="nl">
       <body>
+        {showTestBanner && (
+          <div className="test-phase-banner" role="note">
+            <strong>Besloten testfase:</strong> Je gebruikt een vroege testversie van Ritjes.com. Deelname is gratis en op eigen risico (alleen voor kleinschalige verzoeken onderling; geen spullen boven € 250).
+          </div>
+        )}
         {children}
         <SiteFooter />
       </body>

@@ -40,7 +40,7 @@ export function FeedRideCard({ ride, userId }: { ride: Ride; userId: string }) {
     <Link
       className={`ride-preview-card${ride.isUrgent ? " ride-preview-card-urgent" : ""}`}
       href={`/rides/${ride.id}`}
-      aria-label={`${kind}: ${ride.title}, van ${ride.origin} naar ${ride.destination}`}
+      aria-label={`${kind}: ${ride.title}, van ${ride.origin} naar ${ride.destination}${ride.isExample ? " (testritje)" : ""}`}
     >
       <div className="ride-preview-card-image">
         <FeedRouteMap
@@ -49,13 +49,19 @@ export function FeedRideCard({ ride, userId }: { ride: Ride; userId: string }) {
           to={ride.destination}
           variant={variant}
         />
+        {ride.isExample && <span className="example-ribbon example-ribbon-card" aria-hidden="true">Testritje</span>}
         {ride.isUrgent && <span className="ride-preview-urgent">Spoed</span>}
       </div>
       <div className="ride-preview-card-body">
         <div className="feed-ride-flags">
-          {ride.status !== "open" && <span className="feed-ride-accepted">Geaccepteerd</span>}
+          {ride.isExample && <span className="example-badge">Testritje</span>}
+          {ride.status !== "open" && (
+            <span className={`feed-ride-accepted${ride.status === "completed" ? " feed-ride-completed" : ""}`}>
+              {ride.status === "completed" ? "Afgerond" : "Geaccepteerd"}
+            </span>
+          )}
           {isPlaced && <span className="ride-owned-badge">Jouw ritje</span>}
-          {isAccepted && <span className="ride-owned-badge ride-owned-ride">Door jou geaccepteerd</span>}
+          {isAccepted && ride.status === "claimed" && <span className="ride-owned-badge ride-owned-ride">Door jou geaccepteerd</span>}
         </div>
         <span className="ride-preview-kind-body">{kind}</span>
         <p className="ride-preview-route">{ride.origin}<span aria-hidden="true">→</span>{ride.destination}</p>

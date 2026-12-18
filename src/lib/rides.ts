@@ -28,6 +28,7 @@ export type Ride = {
   status: string;
   createdAt: string;
   isUrgent?: boolean;
+  isExample?: boolean;
   isCreator?: boolean;
   isClaimer?: boolean;
   createdBy?: string | null;
@@ -39,7 +40,7 @@ export type Ride = {
 export const LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO =
   "id,type,item_description,num_people,note,contact_name,vertrekplaats,bestemming,reward,scheduled_at,deadline_date,status,created_at";
 
-export const REQUEST_COLUMNS_WITHOUT_PHOTO = `${LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO},route_map_path,is_urgent`;
+export const REQUEST_COLUMNS_WITHOUT_PHOTO = `${LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO},route_map_path,is_urgent,is_example`;
 
 export const PUBLIC_REQUEST_COLUMNS = `${REQUEST_COLUMNS_WITHOUT_PHOTO},photo_path` as const;
 
@@ -77,6 +78,7 @@ type RequestRow = {
   status: string;
   created_at: string;
   is_urgent?: boolean;
+  is_example?: boolean;
 };
 
 export function rideFromRequest(row: RequestRow): Ride {
@@ -101,6 +103,7 @@ export function rideFromRequest(row: RequestRow): Ride {
     status: row.status,
     createdAt: row.created_at,
     isUrgent: Boolean(row.is_urgent),
+    isExample: Boolean(row.is_example),
     createdBy: row.created_by ?? null,
     claimedBy: row.claimed_by ?? null,
   };

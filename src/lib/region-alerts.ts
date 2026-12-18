@@ -31,8 +31,19 @@ type RideRow = {
   deadline_date: string | null;
   status: string;
   created_at: string;
+  released_at?: string | null;
   is_urgent?: boolean | null;
+  is_example?: boolean | null;
 };
+
+function rideOpenedAt(ride: RideRow): string {
+  if (!ride.released_at) return ride.created_at;
+  const created = Date.parse(ride.created_at);
+  const released = Date.parse(ride.released_at);
+  if (!Number.isFinite(released)) return ride.created_at;
+  if (!Number.isFinite(created) || released > created) return ride.released_at;
+  return ride.created_at;
+}
 
 export type RegionAlertResult = {
   sent: number;
@@ -243,6 +254,7 @@ export async function sendUrgentRegionAlerts(requestId: string): Promise<RegionA
       .eq("id", requestId)
       .maybeSingle<RideRow>();
     if (error || !ride) return { sent: 0, skipped: "not_found" };
+    if (ride.is_example) return { sent: 0, skipped: "example" };
     if (ride.status !== "open" || ride.is_urgent !== true) return { sent: 0, skipped: "not_urgent" };
 
     const origin = await geocodePlace(ride.vertrekplaats);
@@ -318,18 +330,39 @@ export async function sendRegionDigest(): Promise<RegionAlertResult> {
     if (!recipients.length) return { sent: 0 };
 
     const since = new Date(Date.now() - DIGEST_WINDOW_HOURS * 3600 * 1000).toISOString();
-    const { data: rideData, error: ridesError } = await admin
-      .from("requests")
-      .select("*")
-      .eq("status", "open")
-      .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(DIGEST_MAX_RIDES);
-    if (ridesError) {
-      console.error("[region-alerts] digest rides query failed", ridesError.message);
+    const [createdResult, releasedResult] = await Promise.all([
+      admin
+        .from("requests")
+        .select("*")
+        .eq("status", "open")
+        .eq("is_example", false)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(DIGEST_MAX_RIDES),
+      admin
+        .from("requests")
+        .select("*")
+        .eq("status", "open")
+        .eq("is_example", false)
+        .gte("released_at", since)
+        .order("released_at", { ascending: false })
+        .limit(DIGEST_MAX_RIDES),
+    ]);
+    if (createdResult.error || releasedResult.error) {
+      console.error(
+        "[region-alerts] digest rides query failed",
+        createdResult.error?.message ?? releasedResult.error?.message ?? "unknown",
+      );
       return { sent: 0, skipped: "query_failed" };
     }
-    const rides = (rideData ?? []) as RideRow[];
+    const ridesById = new Map<string, RideRow>();
+    for (const row of [...(createdResult.data ?? []), ...(releasedResult.data ?? [])] as RideRow[]) {
+      ridesById.set(row.id, row);
+    }
+    const rides = [...ridesById.values()]
+      .filter((ride) => Date.parse(rideOpenedAt(ride)) >= Date.parse(since))
+      .sort((a, b) => Date.parse(rideOpenedAt(b)) - Date.parse(rideOpenedAt(a)))
+      .slice(0, DIGEST_MAX_RIDES);
     if (!rides.length) return { sent: 0 };
 
     const originCache = new Map<string, Coordinates | null>();
@@ -347,7 +380,7 @@ export async function sendRegionDigest(): Promise<RegionAlertResult> {
       const matching: RideRow[] = [];
       for (const ride of rides) {
         if (ride.created_by === recipient.user_id) continue;
-        if (Number.isFinite(alertCreatedAt) && Date.parse(ride.created_at) < alertCreatedAt) continue;
+        if (Number.isFinite(alertCreatedAt) && Date.parse(rideOpenedAt(ride)) < alertCreatedAt) continue;
         const origin = await originFor(ride.vertrekplaats);
         if (!origin) continue;
         if (distanceKm(origin[0], origin[1], recipient.lat, recipient.lon) <= recipient.radius_km) {

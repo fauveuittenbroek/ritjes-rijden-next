@@ -47,20 +47,21 @@ export async function loadPublicRides(options?: {
       ? supabase.auth.getUser().then(({ data }) => data.user?.id ?? null)
       : Promise.resolve(options.userId);
     const ownership = Boolean(options?.includeOwnership);
+    const visibleStatuses = ownership ? ["open", "claimed", "completed"] : ["open"];
     let rows: RideRow[] | null;
     let primary: { data: unknown; error: unknown };
     if (ownership) {
       primary = await supabase
         .from("requests")
         .select(AUTH_REQUEST_COLUMNS)
-        .in("status", ["open", "claimed"])
+        .in("status", visibleStatuses)
         .order("created_at", { ascending: false })
         .limit(100);
     } else {
       primary = await supabase
         .from("requests")
         .select(PUBLIC_REQUEST_COLUMNS)
-        .in("status", ["open", "claimed"])
+        .in("status", visibleStatuses)
         .order("created_at", { ascending: false })
         .limit(100);
     }
@@ -69,13 +70,13 @@ export async function loadPublicRides(options?: {
         ? await supabase
             .from("requests")
             .select(AUTH_REQUEST_COLUMNS_BASIC)
-            .in("status", ["open", "claimed"])
+            .in("status", visibleStatuses)
             .order("created_at", { ascending: false })
             .limit(100)
         : await supabase
             .from("requests")
             .select(REQUEST_COLUMNS_WITHOUT_PHOTO)
-            .in("status", ["open", "claimed"])
+            .in("status", visibleStatuses)
             .order("created_at", { ascending: false })
             .limit(100);
       if (fallback.error) {
@@ -83,13 +84,13 @@ export async function loadPublicRides(options?: {
           ? await supabase
               .from("requests")
               .select(AUTH_REQUEST_COLUMNS_LEGACY_BASIC)
-              .in("status", ["open", "claimed"])
+              .in("status", visibleStatuses)
               .order("created_at", { ascending: false })
               .limit(100)
           : await supabase
               .from("requests")
               .select(LEGACY_REQUEST_COLUMNS_WITHOUT_PHOTO)
-              .in("status", ["open", "claimed"])
+              .in("status", visibleStatuses)
               .order("created_at", { ascending: false })
               .limit(100);
         rows = legacy.data as RideRow[] | null;

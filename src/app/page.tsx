@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { FullHomePage } from "@/components/full-home-page";
 import { UnderConstructionPage } from "@/components/under-construction-page";
 import { getSiteAccess } from "@/lib/access";
@@ -19,5 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const access = await getSiteAccess();
+  if (access.constructionMode && access.isTester) redirect("/feed");
   return access.constructionMode ? <UnderConstructionPage /> : <FullHomePage />;
 }

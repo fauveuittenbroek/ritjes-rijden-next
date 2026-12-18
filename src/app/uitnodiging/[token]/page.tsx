@@ -169,6 +169,10 @@ export default async function InvitePage({ params }: { params: Params }) {
 
               <div className="home-auth-divider">of met e-mail</div>
 
+              <p className="invite-test-notice">
+                <strong>Besloten testfase:</strong> Je gebruikt een vroege testversie van Ritjes.com. Deelname is gratis en op eigen risico (alleen voor kleinschalige verzoeken onderling; geen spullen boven € 250).
+              </p>
+
               <div className="login-card-actions">
                 <HomeAuthButton mode="login" className="button-secondary">Inloggen met e-mail</HomeAuthButton>
                 <HomeAuthButton mode="register" className="button-secondary">Account aanmaken</HomeAuthButton>

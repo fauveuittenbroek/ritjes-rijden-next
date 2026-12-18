@@ -4,7 +4,7 @@ import Link from "next/link";
 import { requireSiteAccess } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
 import { matchesLocation } from "@/lib/rides";
-import { isStillVisible, loadPublicRides } from "@/lib/rides-server";
+import { loadPublicRides } from "@/lib/rides-server";
 import { FeedRideCard } from "@/components/feed-ride-card";
 
 export const metadata: Metadata = { title: "Overzicht · Ritjes.com" };
@@ -67,35 +67,39 @@ export default async function FeedPage({ searchParams }: { searchParams: SearchP
       ? rawFilter
       : "all";
 
+  const statusRank = (status: string) => (status === "open" ? 0 : status === "claimed" ? 1 : 2);
   const allRides = (await loadPublicRides({ supabase, userId: access.userId, includeOwnership: true }))
     .filter((ride) => !ride.createdBy || !blocked.has(ride.createdBy))
-    .filter(isStillVisible)
     .sort((a, b) => {
       const urgentOrder = Number(Boolean(b.isUrgent)) - Number(Boolean(a.isUrgent));
       if (urgentOrder !== 0) return urgentOrder;
-      const statusOrder = Number(a.status !== "open") - Number(b.status !== "open");
+      const statusOrder = statusRank(a.status) - statusRank(b.status);
       if (statusOrder !== 0) return statusOrder;
       return b.createdAt.localeCompare(a.createdAt);
     });
 
-  const placedCount = allRides.filter((ride) => ride.createdBy === access.userId).length;
-  const acceptedCount = allRides.filter((ride) => ride.claimedBy === access.userId).length;
-  const goodsCount = allRides.filter((ride) => ride.type === "goederen").length;
-  const peopleCount = allRides.filter((ride) => ride.type === "personen").length;
+  const publicRides = allRides.filter((ride) => ride.status === "open");
+  const placedRides = allRides.filter((ride) => ride.createdBy === access.userId);
+  const acceptedRides = allRides.filter((ride) => ride.claimedBy === access.userId);
 
-  const rides = allRides.filter((ride) => {
+  const placedCount = placedRides.length;
+  const acceptedCount = acceptedRides.length;
+  const goodsCount = publicRides.filter((ride) => ride.type === "goederen").length;
+  const peopleCount = publicRides.filter((ride) => ride.type === "personen").length;
+
+  const baseRides =
+    filter === "placed" ? placedRides : filter === "accepted" ? acceptedRides : publicRides;
+  const rides = baseRides.filter((ride) => {
     if (from && !normalize(ride.origin).includes(normalize(from))) return false;
     if (to && !normalize(ride.destination).includes(normalize(to))) return false;
     if (!from && !to && query && !matchesLocation(ride, query)) return false;
     if (filter === "spullen") return ride.type === "goederen";
     if (filter === "personen") return ride.type === "personen";
-    if (filter === "placed") return ride.createdBy === access.userId;
-    if (filter === "accepted") return ride.claimedBy === access.userId;
     return true;
   });
 
   const filters: Array<{ key: FeedFilter; label: string; count: number }> = [
-    { key: "all", label: "Alle ritjes", count: allRides.length },
+    { key: "all", label: "Alle ritjes", count: publicRides.length },
     { key: "spullen", label: "Spullen", count: goodsCount },
     { key: "personen", label: "Personen", count: peopleCount },
     { key: "placed", label: "Mijn plaatsingen", count: placedCount },

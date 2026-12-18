@@ -3,7 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { loadRide, publicPhotoUrl, publicRouteMapUrl } from "@/lib/rides-server";
+import { loadRide, publicRouteMapUrl } from "@/lib/rides-server";
 import { routeMapMatchesPlaces } from "@/lib/route-map-key";
 import { formatRewardLabel } from "@/lib/reward";
 import { redirectBlockedSignedInUser } from "@/lib/access";
@@ -31,20 +31,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { id } = await params;
   const { ride } = await loadRide(id);
   if (!ride) return { title: "Ritje niet gevonden · Ritjes Rijden" };
-  const title = `${ride.title} · ${ride.origin} → ${ride.destination}`;
-  const image = ride.photoPath
-    ? publicPhotoUrl(ride.photoPath)
-    : ride.image?.startsWith("/")
-      ? ride.image
-      : undefined;
+  const title = `${ride.title} · ${ride.origin} → ${ride.destination}${ride.isExample ? " · Testritje" : ""}`;
+  const description = ride.description ?? `${ride.title} van ${ride.origin} naar ${ride.destination}.`;
   return {
     title,
-    description: ride.description ?? `${ride.title} van ${ride.origin} naar ${ride.destination}.`,
+    description,
     openGraph: {
       title,
       description: ride.description ?? undefined,
+      siteName: "Ritjes.com",
+      locale: "nl_NL",
       type: "website",
-      images: image ? [{ url: image, alt: ride.title }] : undefined,
     },
   };
 }
@@ -79,11 +76,11 @@ export default async function RidePage({ params }: { params: Params }) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const completion = ride.status === "claimed" ? await loadRideCompletion(ride.id) : null;
+  const completion = ride.status === "claimed" || ride.status === "completed" ? await loadRideCompletion(ride.id) : null;
   const handshakes = ride.status === "claimed"
     ? await loadHandshakeStatus(ride.id)
     : { pickupConfirmedAt: null, deliveryConfirmedAt: null };
-  const reviews = ride.status === "claimed" ? await loadRideReviews(ride.id) : [];
+  const reviews = ride.status === "claimed" || ride.status === "completed" ? await loadRideReviews(ride.id) : [];
   const myReview = user ? reviews.find((review) => review.reviewerId === user.id) : undefined;
 
   const headerList = await headers();
@@ -91,13 +88,13 @@ export default async function RidePage({ params }: { params: Params }) {
   const protocol = headerList.get("x-forwarded-proto") ?? "http";
   const shareText = `Wil iemand ${ride.title} meenemen van ${ride.origin} naar ${ride.destination}? Bekijk op ritjes: ${protocol}://${host}/rides/${ride.id}?v=${Date.now()}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-  const statusText = ride.status === "open" ? "Open" : completion ? "Afgerond" : "Geaccepteerd";
+  const statusText = ride.status === "open" ? "Open" : ride.status === "completed" || completion ? "Afgerond" : "Geaccepteerd";
   const typeLabel = ride.type === "goederen" ? "Spullen" : "Personen";
   const mapIsCurrent = routeMapMatchesPlaces(ride.routeMapPath, ride.origin, ride.destination);
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader next={`/rides/${ride.id}`} />
       <main className="ride-detail rdp-page">
         <Link href="/feed" className="rdp-back">← Alle ritjes</Link>
         <article>
@@ -109,12 +106,14 @@ export default async function RidePage({ params }: { params: Params }) {
                 to={ride.destination}
                 variant={ride.type === "personen" ? "second" : "first"}
               />
+              {ride.isExample && <span className="example-ribbon example-ribbon-hero" aria-hidden="true">Testritje</span>}
             </div>
             <div className="rdp-summary">
               <div className="rdp-badges">
                 <span className="rdp-status">{statusText}</span>
                 {ride.isUrgent && <span className="rdp-badge-urgent">Spoed</span>}
                 <span className="rdp-type">{typeLabel}</span>
+                {ride.isExample && <span className="example-badge">Testritje</span>}
               </div>
               <p className="rdp-item-title">{ride.title}</p>
               <h1>
@@ -140,6 +139,11 @@ export default async function RidePage({ params }: { params: Params }) {
                 <span>Vergoeding</span>
                 <strong>{formatReward(ride.reward)}</strong>
               </div>
+              {ride.isExample && (
+                <p className="rdp-example-note">
+                  <strong>Dit is een testritje.</strong> Het staat er als voorbeeld om Ritjes.com te proberen; er is geen echte aanvraag.
+                </p>
+              )}
               <div className="rdp-actions">
                 <a className="rdp-share" href={whatsappUrl} target="_blank" rel="noopener noreferrer">
                   Deel via WhatsApp
@@ -148,7 +152,7 @@ export default async function RidePage({ params }: { params: Params }) {
                   <a className="rdp-secondary" href="#bewerk">Bewerk</a>
                 )}
               </div>
-              {ride.isCreator && (
+              {ride.isCreator && ride.status === "open" && (
                 <p className="rdp-owner-note">Dit is je eigen verzoek; je kunt het niet zelf accepteren.</p>
               )}
             </div>
@@ -218,6 +222,8 @@ export default async function RidePage({ params }: { params: Params }) {
                         Inloggen
                       </Link>
                     </>
+                  ) : ride.status === "completed" ? (
+                    <p>Deze rit is afgerond.</p>
                   ) : ride.status !== "open" ? (
                     ride.isClaimer || ride.isCreator ? (
                       <>
@@ -258,7 +264,12 @@ export default async function RidePage({ params }: { params: Params }) {
                       <InlinePriceForm requestId={ride.id} initialReward={ride.reward} />
                     </>
                   ) : (
-                    <AcceptRideButton requestId={ride.id} />
+                    <>
+                      <AcceptRideButton requestId={ride.id} />
+                      <p className="detail-note">
+                        Je ziet het exacte ophaaladres direct na accepteren. Past het niet op je route? Dan kun je de rit daarna direct weer vrijgeven.
+                      </p>
+                    </>
                   )}
                 </div>
               </section>
@@ -292,7 +303,7 @@ export default async function RidePage({ params }: { params: Params }) {
                 <ul>
                   <li>Het exacte adres wordt pas gedeeld na acceptatie.</li>
                   <li>Ophalen en afleveren wordt bevestigd met een code.</li>
-                  <li>Twijfel je? Neem contact op via welkom@ritjes.com.</li>
+                  <li>Twijfel je? Neem contact op via <a href="mailto:welkom@ritjes.com">welkom@ritjes.com</a>.</li>
                 </ul>
               </section>
 
@@ -303,8 +314,8 @@ export default async function RidePage({ params }: { params: Params }) {
             </aside>
           </div>
 
-          {ride.status === "claimed" && (
-            <section className="rdp-card ride-reviews">
+          {(ride.status === "claimed" || ride.status === "completed") && (
+            <section className="rdp-card ride-reviews" id="beoordelingen">
               <h2>Beoordelingen</h2>
               {completion ? (
                 <p className="ride-completed">
@@ -352,6 +363,8 @@ export default async function RidePage({ params }: { params: Params }) {
           </span>
           {!isAuthed ? (
             <Link className="button-primary" href={`/login?next=${encodeURIComponent(`/rides/${ride.id}`)}`}>Inloggen</Link>
+          ) : ride.status === "completed" ? (
+            <a className="button-secondary" href="#beoordelingen">Bekijk beoordelingen</a>
           ) : ride.status !== "open" ? (
             <a className="button-secondary" href="#bewerk">Bekijk afhandeling</a>
           ) : ride.isCreator ? (
