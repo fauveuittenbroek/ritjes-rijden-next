@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { loadRide, publicPhotoUrl } from "@/lib/rides-server";
+import { loadRide } from "@/lib/rides-server";
 import { brandLogoDataUrl } from "@/lib/brand-logo";
 
 export const runtime = "nodejs";
@@ -71,12 +71,12 @@ async function loadFonts() {
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { ride } = await loadRide(id);
-  const photoUrl = ride?.photoPath ? publicPhotoUrl(ride.photoPath) : null;
-  const compact = Boolean(photoUrl);
-  const title = truncate(ride?.title ?? "Ritje", compact ? 40 : 58);
-  const origin = ride ? truncate(ride.origin, compact ? 22 : 28) : "Ritjes.com";
-  const destination = ride ? truncate(ride.destination, compact ? 22 : 28) : "";
-  const description = ride?.description?.trim() ? truncate(ride.description.trim(), compact ? 48 : 64) : "";
+  const title = truncate(ride?.title ?? "Ritje", 58);
+  const origin = ride ? truncate(ride.origin, 28) : "Ritjes.com";
+  const destination = ride ? truncate(ride.destination, 28) : "";
+  const description = ride?.description?.trim() ? truncate(ride.description.trim(), 64) : "";
+  const titleFontSize = title.length <= 14 ? 92 : title.length <= 26 ? 72 : title.length <= 40 ? 58 : 48;
+  const routeFontSize = origin.length + destination.length <= 24 ? 46 : origin.length + destination.length <= 36 ? 40 : 34;
   const status = statusLabel(ride?.status);
   const logo = await brandLogoDataUrl();
   const fonts = await loadFonts();
@@ -190,7 +190,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               style={{
                 display: "flex",
                 marginTop: 4,
-                fontSize: compact ? 66 : 92,
+                fontSize: titleFontSize,
                 fontWeight: 800,
                 letterSpacing: -2,
                 lineHeight: 1.02,
@@ -205,7 +205,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
                 alignItems: "center",
                 gap: 18,
                 marginTop: 2,
-                fontSize: compact ? 34 : 46,
+                fontSize: routeFontSize,
                 fontWeight: 700,
                 letterSpacing: -0.5,
                 lineHeight: 1.15,
@@ -217,34 +217,13 @@ export default async function Image({ params }: { params: Promise<{ id: string }
               {destination ? <span>{destination}</span> : null}
             </div>
             {description ? (
-              <div style={{ display: "flex", fontSize: compact ? 24 : 27, fontWeight: 500, color: "#5d7180" }}>
+              <div style={{ display: "flex", fontSize: 27, fontWeight: 500, color: "#5d7180" }}>
                 {description}
               </div>
             ) : null}
           </div>
 
-          {photoUrl ? (
-            <div
-              style={{
-                display: "flex",
-                width: 360,
-                height: 370,
-                flexShrink: 0,
-                borderRadius: 30,
-                overflow: "hidden",
-                boxShadow: "0 20px 40px rgba(16, 34, 47, 0.14)",
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={photoUrl}
-                alt=""
-                width={360}
-                height={370}
-                style={{ width: "100%", height: "100%", objectFit: "cover" }}
-              />
-            </div>
-          ) : ride ? (
+          {ride ? (
             <div
               style={{
                 display: "flex",
