@@ -28,6 +28,46 @@ const ART_DOTS = Array.from({ length: 15 }, (_, index) => {
   return { x, y };
 });
 
+const FONT_DEFS = [
+  [400, "manrope-latin-400-normal.woff"],
+  [500, "manrope-latin-500-normal.woff"],
+  [700, "manrope-latin-700-normal.woff"],
+  [800, "manrope-latin-800-normal.woff"],
+] as const;
+
+async function loadFontData(file: string): Promise<ArrayBuffer | null> {
+  try {
+    const data = readFileSync(join(process.cwd(), "public", "fonts", file));
+    return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
+  } catch {
+    // Netlify's serverless bundle may not include public/; fetch from the deployed site below.
+  }
+  const base = (
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    process.env.URL ??
+    process.env.DEPLOY_PRIME_URL ??
+    process.env.DEPLOY_URL
+  )?.replace(/\/$/, "");
+  if (!base) return null;
+  try {
+    const response = await fetch(`${base}/fonts/${file}`);
+    if (!response.ok) return null;
+    return await response.arrayBuffer();
+  } catch {
+    return null;
+  }
+}
+
+async function loadFonts() {
+  const loaded = await Promise.all(
+    FONT_DEFS.map(async ([weight, file]) => {
+      const data = await loadFontData(file);
+      return data ? { name: "Manrope", data, weight, style: "normal" as const } : null;
+    }),
+  );
+  return loaded.filter((font): font is NonNullable<typeof font> => Boolean(font));
+}
+
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { ride } = await loadRide(id);
@@ -39,17 +79,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const description = ride?.description?.trim() ? truncate(ride.description.trim(), compact ? 48 : 64) : "";
   const status = statusLabel(ride?.status);
   const logo = await brandLogoDataUrl();
-  const fonts = ([
-    [400, "manrope-latin-400-normal.woff"],
-    [500, "manrope-latin-500-normal.woff"],
-    [700, "manrope-latin-700-normal.woff"],
-    [800, "manrope-latin-800-normal.woff"],
-  ] as const).map(([weight, file]) => ({
-    name: "Manrope",
-    data: readFileSync(join(process.cwd(), "public", "fonts", file)),
-    weight,
-    style: "normal" as const,
-  }));
+  const fonts = await loadFonts();
 
   return new ImageResponse(
     (
@@ -324,6 +354,6 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
       </div>
     ),
-    { ...size, fonts },
+    { ...size, ...(fonts.length ? { fonts } : {}) },
   );
 }
